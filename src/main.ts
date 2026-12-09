@@ -20,7 +20,7 @@ import { UI } from "./modules/ui";
 import { appendLocalLogLine, appendChangelogBlock } from "./modules/notify";
 import { getCursedGroups, isCursePaused, getCurseExpiry, handleCurseCommand, releaseAllCurses, describeCursedGroups, enforceCurses, isCursedItem, cursedItemName } from "./modules/curse";
 import { broadcastRoom, parseShareMessage, noteSharedRoom } from "./modules/privateRooms";
-import { sendBeep, addBeepEntry, dedupeSentBeeps, markLastSentBlocked, cacheName, cacheAccountName, getCachedNames, cacheEBCVersion, cacheEBCComplete, cacheEBCAchPct, updateOnlineFriends, stripBeepMetadata, syncFriendsSince, storeRawBundle, extractGroupTag, addGroupBeepEntry, flushNameCache, setOnFriendCameOnlineCallback, resolveName } from "./modules/friends";
+import { sendBeep, addBeepEntry, dedupeSentBeeps, markLastSentBlocked, cacheName, cacheAccountName, getCachedNames, cacheEBCVersion, cacheEBCComplete, cacheEBCCore, cacheEBCAchPct, updateOnlineFriends, stripBeepMetadata, syncFriendsSince, storeRawBundle, extractGroupTag, addGroupBeepEntry, flushNameCache, setOnFriendCameOnlineCallback, resolveName } from "./modules/friends";
 import { migrateLocalStorageBundles, evictOldBundles } from "./modules/db";
 import { checkSafeword, enforceGracePeriod, checkGraceExpiry } from "./modules/safeword";
 import { callBC, getSettings, syncSettings, initSettings, reinitFromExtensionSettings, isLeavePending, clearLeavePending, setCurrentRoomName, clearCurrentRoomName, fireRoomSearchResult } from "./modules/bcUtils";
@@ -28,11 +28,11 @@ import { checkExpressionTriggers } from "./modules/expressions";
 import { LUCY_MEMBER, EMERY_MEMBER, parseKittyCmd, type KittyItem } from "./modules/kitty";
 import { isXToysUser, isXToysEnabled, xtoysConnect, xtoysStatus, xtoysActivityEvent, xtoysActivityOnOtherEvent, xtoysItemAdded, xtoysItemRemoved, xtoysShockEvent, xtoysToyEvent, parseXToysActivity, getXToysWebhookId } from "./modules/xtoys";
 import bcModSdk from "bondage-club-mod-sdk";
-import { isAchievementUser, hasCompletedEverything, completionPercent, achievementScanRoom, achievementOnActivity, achievementOnItemApply, handleAchievementShareMessage } from "./modules/achievements";
+import { isAchievementUser, hasCompletedEverything, hasCompletedCore, completionPercent, achievementScanRoom, achievementOnActivity, achievementOnItemApply, handleAchievementShareMessage } from "./modules/achievements";
 
 const MOD_NAME = "EBC";
 const MOD_VERSION = "9.1.8";
-const SAL_VERSION  = 358;   // internal sub-version - shown when Emery Versioning is ON
+const SAL_VERSION  = 359;   // internal sub-version - shown when Emery Versioning is ON
 const IS_DEV_BUILD = true; // true on dev branch, false on master
 
 let noticeShown = false;
@@ -52,6 +52,7 @@ const CHANGELOG: Array<{ version: string; changes: string[] }> = [
     {
         version: "9.1.9-dev",
         changes: [
+            "New (report 108, Lola): two completion rewards instead of one. Finish everything except the Emery set (16 achievements) and your name gets a silver sparkle. Finish those too (29 in all) and it turns into the gold one, as before. The Emery achievements are meant to stay rare - for people who actually spend time with her - but while they gated the only reward, finishing the rest of EBC earned nothing at all. The achievements page shows both rewards with a preview of each, and other EBC users see the silver one too; older builds just show nothing for it.",
             "Fix (report 113): you can choose whether your beeps tell people where you are. Every message typed in the EBC messenger carried your current room so the other person got a join button - deliberate, but never a choice, and nothing said it was happening. There is now a pin button beside the emoji button in the message window: the pin means your room is sent, the crossed circle means it is not. On by default so nobody loses the join button.",
             "Fix (report 111, Greeny): a quick button set to Relaxed arms now actually puts the arms back down. BC sets poses per category, and the button removed the old arm pose from its list without saying 'relax' - so setting only the knees left the arms exactly where they were. Relaxed is now passed through as Relaxed, which is what makes EBC set the arms-at-sides pose. Pose combos and sequences had the same flaw and are fixed too.",
             "New (report 107, Julia): whatever a protected item covers is protected with it. A vibrator under an owner-locked chastity belt could still be removed, which defeats the belt. Anything blocked by an item with an owner, lover, family or best-friend lock is now left alone by Release All Restraints, the restraint picker and the safeword.",
@@ -7358,8 +7359,11 @@ interface EmeryPresence {
     version: string;
     marker: string;
     isDev?: boolean;
-    /** Set once every counting achievement is maxed - drives the 100% sparkle. */
+    /** Set once every counting achievement is maxed - drives the gold sparkle. */
     done100?: true;
+    /** Set once everything but the Emery set is maxed - drives the silver sparkle.
+     *  Older EBC builds ignore it and simply show nothing for that tier. */
+    doneCore?: true;
     /** Overall achievement completion, whole percent. */
     achPct?: number;
     /** Unix timestamp (seconds) when this presence was last broadcast.
@@ -7431,6 +7435,7 @@ function syncPresenceMarker(): void {
     // your tag. The toggle only controls whether YOU see it above your own head.
 
     const done100 = (() => { try { return hasCompletedEverything(); } catch { return false; } })();
+    const doneCore = (() => { try { return hasCompletedCore(); } catch { return false; } })();
     const achPct = (() => { try { return completionPercent(); } catch { return 0; } })();
     const presence: EmeryPresence = {
         version: MOD_VERSION,
@@ -7438,6 +7443,7 @@ function syncPresenceMarker(): void {
         ts:      Math.floor(Date.now() / 1000), // seconds — refreshed every broadcast
         ...(IS_DEV_BUILD ? { isDev: true } : {}),
         ...(done100 ? { done100: true as const } : {}),
+        ...(doneCore ? { doneCore: true as const } : {}),
         ...(achPct > 0 ? { achPct } : {}),
     };
 
@@ -7448,6 +7454,7 @@ function syncPresenceMarker(): void {
         const alreadyStored = settings.presence?.version === MOD_VERSION
             && settings.presence?.isDev === (IS_DEV_BUILD ? true : undefined)
             && settings.presence?.done100 === (done100 ? true : undefined)
+            && settings.presence?.doneCore === (doneCore ? true : undefined)
             && settings.presence?.achPct === (achPct > 0 ? achPct : undefined);
         if (!alreadyStored) {
             settings.presence = presence;
@@ -8350,6 +8357,11 @@ function init(): void {
                         if ((p as Record<string, unknown>).marker === "EBC" && typeof v === "string") {
                             cacheEBCVersion(c.MemberNumber, v);
                             cacheEBCComplete(c.MemberNumber, (p as Record<string, unknown>).done100 === true);
+                            // done100 implies the core set too, which covers anyone whose
+                            // build predates the core flag.
+                            cacheEBCCore(c.MemberNumber,
+                                (p as Record<string, unknown>).doneCore === true
+                                || (p as Record<string, unknown>).done100 === true);
                             const pp = (p as Record<string, unknown>).achPct;
                             cacheEBCAchPct(c.MemberNumber, typeof pp === "number" ? pp : null);
                         }

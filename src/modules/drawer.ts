@@ -114,11 +114,11 @@ import { snapshotPlayerRestraints } from "./antiRestraint";
 import { getCurrentVisit, getVisitedHistory, clearRoomHistory, detectNewJoins } from "./roomHistory";
 import { getRestraintLog, clearRestraintLog } from "./restraintLog";
 import { getMapFogOff, setMapFogOff, getMapSuperPowers, setMapSuperPowers, hasMapKey, setMapKey, inMapRoom, MAP_KEYS } from "./mapCheats";
-import { getFriendList, getFriendStatus, isEBCComplete, getEBCAchPct, getFriendTagList, setFriendTagList, FriendTag, getConversation, clearConversation, getBeepHistory, sendBeep, resolveName, cacheName, addBeepEntry, BeepEntry, getFriendOnlineInfo, getEBCVersion, cacheEBCVersion, isFriendPinned, togglePinFriend, isOnWatchList, toggleOnlineWatch, stripBeepMetadata, getLastSeen, formatLastSeen, getFriendSince, syncFriendsSince, getCharacterBundle, getLockedTag, getLockedTagMembers, getAccountName, getGroups, saveGroups, makeGroupId, encodeGroupTag, addGroupBeepEntry, getGroupHistory, getPendingMessagesCleaned, cancelPendingMessage, isBeepBlocked, deleteBeepEntry, setQueueDeliveredCallback, type EBCGroup, type GroupBeepEntry } from "./friends";
+import { getFriendList, getFriendStatus, isEBCCore, isEBCComplete, getEBCAchPct, getFriendTagList, setFriendTagList, FriendTag, getConversation, clearConversation, getBeepHistory, sendBeep, resolveName, cacheName, addBeepEntry, BeepEntry, getFriendOnlineInfo, getEBCVersion, cacheEBCVersion, isFriendPinned, togglePinFriend, isOnWatchList, toggleOnlineWatch, stripBeepMetadata, getLastSeen, formatLastSeen, getFriendSince, syncFriendsSince, getCharacterBundle, getLockedTag, getLockedTagMembers, getAccountName, getGroups, saveGroups, makeGroupId, encodeGroupTag, addGroupBeepEntry, getGroupHistory, getPendingMessagesCleaned, cancelPendingMessage, isBeepBlocked, deleteBeepEntry, setQueueDeliveredCallback, type EBCGroup, type GroupBeepEntry } from "./friends";
 import { isDevLogEnabled, setDevLogEnabled, getDevLog, clearDevLog, pushTestEntry } from "./devLog";
 import { xtoysConnect, xtoysDisconnect, xtoysStatus, xtoysLog, getXToysWebhookId, isXToysUser } from "./xtoys";
 import { registerOpenBeepCallback } from "./macros";
-import { isAchievementUser, hasCompletedEverything, completionProgress, shareOverallProgress, isOptionalAchievement, optionalAchievementNames, setAchievementsChangedCallback, isAchievementsOptedOut, setAchievementsOptedOut, getAchievementProgress, ACHIEVEMENT_CLASSES, shareAchievement, getShareCooldownMs, achievementOnFeedbackSent, getShowSharedPlaques, setShowSharedPlaques, achievementDesc, crewRosterStatus, canResetAchievements, hasAchievementBackup, achievementBackupAge, resetAchievementsForTesting, restoreAchievements, type ShareMode } from "./achievements";
+import { isAchievementUser, hasCompletedEverything, hasCompletedCore, coreProgress, completionProgress, shareOverallProgress, isOptionalAchievement, optionalAchievementNames, setAchievementsChangedCallback, isAchievementsOptedOut, setAchievementsOptedOut, getAchievementProgress, ACHIEVEMENT_CLASSES, shareAchievement, getShareCooldownMs, achievementOnFeedbackSent, getShowSharedPlaques, setShowSharedPlaques, achievementDesc, crewRosterStatus, canResetAchievements, hasAchievementBackup, achievementBackupAge, resetAchievementsForTesting, restoreAchievements, type ShareMode } from "./achievements";
 import { callBC, syncSettings, getSettings, getCurrentRoomName, isInCurrentRoom, getSettingsBlobSize, SETTINGS_FLUSH_CAP } from "./bcUtils";
 import { getSafewordConfig, setSafewordConfig, isGraceActive, getGraceRemaining, endGrace } from "./safeword";
 import {
@@ -4438,7 +4438,7 @@ function makeDraggable(el: HTMLElement): void {
  */
 interface NameDecor { before: HTMLElement[]; after: HTMLElement[] }
 
-function decorateName(el: HTMLElement, num: number, forcePreview = false): NameDecor {
+function decorateName(el: HTMLElement, num: number, preview: false | "core" | "full" = false): NameDecor {
     const before: HTMLElement[] = [];
     const after: HTMLElement[] = [];
 
@@ -4470,18 +4470,35 @@ function decorateName(el: HTMLElement, num: number, forcePreview = false): NameD
         before.push(paw);
     }
 
-    const complete = forcePreview || (num === (Player as { MemberNumber?: number })?.MemberNumber
+    const self = num === (Player as { MemberNumber?: number })?.MemberNumber;
+    const full = preview === "full" || (!preview && (self
         ? (() => { try { return hasCompletedEverything(); } catch { return false; } })()
-        : isEBCComplete(num));
+        : isEBCComplete(num)));
+    const core = !full && (preview === "core" || (!preview && (self
+        ? (() => { try { return hasCompletedCore(); } catch { return false; } })()
+        : isEBCCore(num))));
 
-    if (complete) {
+    if (full) {
+        // The full reward: everything, the Emery set included. Gold name and
+        // gold twinkles - the one that is meant to be rare.
         if (!vip) applyGradientText(el, "#c9ab72", "#fff3c4");
         for (const [arr, delay] of [[before, "0s"], [after, "0.65s"]] as const) {
             const st = document.createElement("span");
             st.textContent = "✦";
-            st.title = "Every achievement unlocked";
+            st.title = "Every achievement unlocked, the Emery set included";
             st.style.cssText = "color:#ffe9a8;font-size:11px;flex-shrink:0;"
                 + `animation:ebc-twinkle 1.9s ease-in-out infinite;animation-delay:${delay};`;
+            arr.push(st);
+        }
+    } else if (core) {
+        // The simpler reward: everything but the Emery set. Silver twinkles and
+        // the name left as it is - a mark of finishing, not the gold one.
+        for (const [arr, delay] of [[before, "0s"], [after, "0.8s"]] as const) {
+            const st = document.createElement("span");
+            st.textContent = "✧";
+            st.title = "Every achievement unlocked, apart from the Emery set";
+            st.style.cssText = "color:#dfe6f2;font-size:11px;flex-shrink:0;"
+                + `animation:ebc-twinkle 2.4s ease-in-out infinite;animation-delay:${delay};`;
             arr.push(st);
         }
     }
@@ -19227,63 +19244,78 @@ This cannot be undone.`,
         const small = document.createElement("div");
         small.style.cssText = "font-family:'Trebuchet MS',serif;font-size:11px;color:#b79aa8;"
             + "margin-top:3px;line-height:1.45;";
+        const [coreDone, coreTotal] = coreProgress();
+        const coreEarned = coreTotal > 0 && coreDone >= coreTotal;
         small.textContent = earned
-            ? "Done. Your name carries the sparkle everywhere EBC can see it."
-            : "Finish them all for a gold sparkle on your name, seen by everyone running EBC.";
+            ? "Done, all of it. Your name is gold everywhere EBC can see it."
+            : coreEarned
+                ? "Silver sparkle earned. The Emery set turns it gold."
+                : "Finish all but the Emery set for a silver sparkle on your name. Finish those too for gold.";
         txt.appendChild(big);
         txt.appendChild(small);
         hero.appendChild(txt);
         wrap.appendChild(hero);
 
-        // -- the reward, shown either way ------------------------------------
-        const strip = document.createElement("div");
-        strip.style.cssText = "display:flex;align-items:center;gap:9px;padding:7px 10px;border-radius:8px;"
-            + "background:rgba(201,171,114,0.08);border:1px solid " + (earned ? "#c9ab72" : "#5c4a2a") + ";";
+        // -- the two rewards, each shown either way ---------------------------
+        // Built by the same code the people lists use, so a preview cannot
+        // drift from the thing it is previewing.
+        const tierStrip = (
+            title: string, sub: string, got: boolean, n: number, of: number,
+            mode: "core" | "full", edge: string, dim: string, tint: string,
+        ): HTMLElement => {
+            const strip = document.createElement("div");
+            strip.style.cssText = "display:flex;align-items:center;gap:9px;padding:7px 10px;border-radius:8px;"
+                + `background:${tint};border:1px solid ${got ? edge : dim};`;
 
-        const info = document.createElement("div");
-        info.style.cssText = "flex:1;min-width:0;";
-        const t1 = document.createElement("div");
-        t1.style.cssText = "font-family:'Trebuchet MS',serif;font-size:11.5px;font-weight:bold;color:#e8d9b8;";
-        t1.textContent = earned ? "Completionist - earned" : "Completionist";
-        info.appendChild(t1);
+            const info = document.createElement("div");
+            info.style.cssText = "flex:1;min-width:0;";
+            const t1 = document.createElement("div");
+            t1.style.cssText = "font-family:'Trebuchet MS',serif;font-size:11.5px;font-weight:bold;color:#ece2d4;";
+            t1.textContent = got ? title + " - earned" : title;
+            info.appendChild(t1);
+            const t2 = document.createElement("div");
+            t2.style.cssText = "font-family:'Trebuchet MS',serif;font-size:10.5px;color:#b7a8a0;margin-top:1px;";
+            t2.textContent = sub;
+            info.appendChild(t2);
+
+            const prev = document.createElement("div");
+            prev.style.cssText = "display:flex;align-items:center;gap:5px;margin-top:5px;padding:3px 8px;"
+                + "background:#12070d;border:1px solid #2e2228;border-radius:6px;"
+                + (got ? "" : "opacity:0.6;");
+            const nameEl = document.createElement("span");
+            nameEl.className = "ebc-friend-name";
+            nameEl.textContent = resolveName(me) || "You";
+            const decor = decorateName(nameEl, me, mode);
+            for (const d of decor.before) prev.appendChild(d);
+            prev.appendChild(nameEl);
+            for (const d of decor.after) prev.appendChild(d);
+            const lbl = document.createElement("span");
+            lbl.style.cssText = "margin-left:auto;font-family:'Trebuchet MS',serif;font-size:9px;color:#8a7c74;";
+            lbl.textContent = got ? "your name now" : "what you would get";
+            prev.appendChild(lbl);
+            info.appendChild(prev);
+            strip.appendChild(info);
+
+            const count = document.createElement("span");
+            count.style.cssText = "align-self:flex-start;font-family:ui-monospace,Consolas,monospace;font-size:10px;"
+                + `border:1px solid ${got ? edge : dim};color:#ddd2c4;border-radius:9px;padding:1px 7px;flex-shrink:0;`;
+            count.textContent = n + " / " + of;
+            strip.appendChild(count);
+            return strip;
+        };
 
         const optNames = optionalAchievementNames();
-        if (optNames.length) {
-            const t2 = document.createElement("div");
-            t2.style.cssText = "font-family:'Trebuchet MS',serif;font-size:10.5px;color:#b7a888;margin-top:1px;";
-            t2.textContent = optNames.join(" and ") + " do not count.";
-            info.appendChild(t2);
-        }
-
-        // Built by the same code the people lists use, so the preview cannot
-        // drift from the thing it is previewing.
-        const prev = document.createElement("div");
-        prev.style.cssText = "display:flex;align-items:center;gap:5px;margin-top:5px;padding:3px 8px;"
-            + "background:#12070d;border:1px solid #3a2a12;border-radius:6px;"
-            + (earned ? "" : "opacity:0.6;");
-        const nameEl = document.createElement("span");
-        nameEl.className = "ebc-friend-name";
-        nameEl.textContent = resolveName(me) || "You";
-        const decor = decorateName(nameEl, me, true);
-        for (const d of decor.before) prev.appendChild(d);
-        prev.appendChild(nameEl);
-        for (const d of decor.after) prev.appendChild(d);
-        const lbl = document.createElement("span");
-        lbl.style.cssText = "margin-left:auto;font-family:'Trebuchet MS',serif;font-size:9px;color:#8a7860;";
-        lbl.textContent = earned ? "your name now" : "what you would get";
-        prev.appendChild(lbl);
-        info.appendChild(prev);
-
-        strip.appendChild(info);
-
-        const count = document.createElement("span");
-        count.style.cssText = "align-self:flex-start;font-family:ui-monospace,Consolas,monospace;font-size:10px;"
-            + "border:1px solid " + (earned ? "#c9ab72" : "#5c4a2a") + ";color:"
-            + (earned ? "#e8cf9a" : "#c0aa88") + ";border-radius:9px;padding:1px 7px;flex-shrink:0;";
-        count.textContent = done + " / " + total;
-        strip.appendChild(count);
-
-        wrap.appendChild(strip);
+        wrap.appendChild(tierStrip(
+            "Completionist",
+            "Everything except the Emery set.",
+            coreEarned, coreDone, coreTotal, "core",
+            "#c8d2e2", "#3c4250", "rgba(200,210,226,0.06)"));
+        wrap.appendChild(tierStrip(
+            "Completionist, gold",
+            "Everything, the Emery set included."
+                + (optNames.length ? " " + optNames.join(" and ") + " do not count." : ""),
+            earned, done, total, "full",
+            "#c9ab72", "#5c4a2a", "rgba(201,171,114,0.08)"));
         return wrap;
     }
 

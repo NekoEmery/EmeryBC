@@ -149,6 +149,30 @@ export function hasCompletedEverything(): boolean {
 }
 
 /**
+ * Everything except the Emery set.
+ *
+ * Two rewards rather than one. The Emery achievements are meant to be rare -
+ * the "met Garry" kind, for people who actually spend time with her - and while
+ * they gated the only reward, finishing the rest of EBC earned nothing at all.
+ * The core set now earns its own, simpler reward; the Emery set turns it into
+ * the full one.
+ */
+export function coreProgress(): [number, number] {
+    const list = ACHIEVEMENTS.filter(a => countsTowardCompletion(a) && a.cls !== "emery");
+    let done = 0;
+    for (const a of list) {
+        const value = getState().c[a.counter] ?? 0;
+        if (tiersReached(a, value) >= a.tiers.length) done++;
+    }
+    return [done, list.length];
+}
+
+export function hasCompletedCore(): boolean {
+    const [done, total] = coreProgress();
+    return total > 0 && done >= total;
+}
+
+/**
  * Fills {n} in a description, honouring the def's formatter.
  *
  * For Emery herself the word "Emery" is swapped for a crew member, because the

@@ -8257,6 +8257,17 @@ console.log("[EmeryBC] userscript injected, waiting for BC...");
     function isEBCComplete(memberNumber) {
         return ebcCompleteCache.has(memberNumber);
     }
+    // Everything but the Emery set - the simpler of the two rewards.
+    const ebcCoreCache = new Set();
+    function cacheEBCCore(memberNumber, core) {
+        if (core)
+            ebcCoreCache.add(memberNumber);
+        else
+            ebcCoreCache.delete(memberNumber);
+    }
+    function isEBCCore(memberNumber) {
+        return ebcCoreCache.has(memberNumber);
+    }
     // Overall achievement percentage, as broadcast with their presence. Memory only
     // for the same reason as the completion flag - it is theirs, and it changes.
     const ebcAchPct = new Map();
@@ -9370,6 +9381,30 @@ console.log("[EmeryBC] userscript injected, waiting for BC...");
     /** True once every counting achievement is at its highest tier. */
     function hasCompletedEverything() {
         const [done, total] = completionProgress();
+        return total > 0 && done >= total;
+    }
+    /**
+     * Everything except the Emery set.
+     *
+     * Two rewards rather than one. The Emery achievements are meant to be rare -
+     * the "met Garry" kind, for people who actually spend time with her - and while
+     * they gated the only reward, finishing the rest of EBC earned nothing at all.
+     * The core set now earns its own, simpler reward; the Emery set turns it into
+     * the full one.
+     */
+    function coreProgress() {
+        var _a;
+        const list = ACHIEVEMENTS.filter(a => countsTowardCompletion(a) && a.cls !== "emery");
+        let done = 0;
+        for (const a of list) {
+            const value = (_a = getState().c[a.counter]) !== null && _a !== void 0 ? _a : 0;
+            if (tiersReached(a, value) >= a.tiers.length)
+                done++;
+        }
+        return [done, list.length];
+    }
+    function hasCompletedCore() {
+        const [done, total] = coreProgress();
         return total > 0 && done >= total;
     }
     /**
@@ -16709,7 +16744,7 @@ console.log("[EmeryBC] userscript injected, waiting for BC...");
             e.preventDefault();
         });
     }
-    function decorateName(el, num, forcePreview = false) {
+    function decorateName(el, num, preview = false) {
         const before = [];
         const after = [];
         const vip = VIP_MEMBERS[num];
@@ -16740,23 +16775,46 @@ console.log("[EmeryBC] userscript injected, waiting for BC...");
             paw.title = "EBC creator";
             before.push(paw);
         }
-        const complete = forcePreview || (num === (Player === null || Player === void 0 ? void 0 : Player.MemberNumber)
+        const self = num === (Player === null || Player === void 0 ? void 0 : Player.MemberNumber);
+        const full = preview === "full" || (!preview && (self
             ? (() => { try {
                 return hasCompletedEverything();
             }
             catch (_a) {
                 return false;
             } })()
-            : isEBCComplete(num));
-        if (complete) {
+            : isEBCComplete(num)));
+        const core = !full && (preview === "core" || (!preview && (self
+            ? (() => { try {
+                return hasCompletedCore();
+            }
+            catch (_a) {
+                return false;
+            } })()
+            : isEBCCore(num))));
+        if (full) {
+            // The full reward: everything, the Emery set included. Gold name and
+            // gold twinkles - the one that is meant to be rare.
             if (!vip)
                 applyGradientText(el, "#c9ab72", "#fff3c4");
             for (const [arr, delay] of [[before, "0s"], [after, "0.65s"]]) {
                 const st = document.createElement("span");
                 st.textContent = "✦";
-                st.title = "Every achievement unlocked";
+                st.title = "Every achievement unlocked, the Emery set included";
                 st.style.cssText = "color:#ffe9a8;font-size:11px;flex-shrink:0;"
                     + `animation:ebc-twinkle 1.9s ease-in-out infinite;animation-delay:${delay};`;
+                arr.push(st);
+            }
+        }
+        else if (core) {
+            // The simpler reward: everything but the Emery set. Silver twinkles and
+            // the name left as it is - a mark of finishing, not the gold one.
+            for (const [arr, delay] of [[before, "0s"], [after, "0.8s"]]) {
+                const st = document.createElement("span");
+                st.textContent = "✧";
+                st.title = "Every achievement unlocked, apart from the Emery set";
+                st.style.cssText = "color:#dfe6f2;font-size:11px;flex-shrink:0;"
+                    + `animation:ebc-twinkle 2.4s ease-in-out infinite;animation-delay:${delay};`;
                 arr.push(st);
             }
         }
@@ -31247,58 +31305,64 @@ This cannot be undone.`, "Cancel", "Delete", () => { clearDataCategory(cat); thi
             const small = document.createElement("div");
             small.style.cssText = "font-family:'Trebuchet MS',serif;font-size:11px;color:#b79aa8;"
                 + "margin-top:3px;line-height:1.45;";
+            const [coreDone, coreTotal] = coreProgress();
+            const coreEarned = coreTotal > 0 && coreDone >= coreTotal;
             small.textContent = earned
-                ? "Done. Your name carries the sparkle everywhere EBC can see it."
-                : "Finish them all for a gold sparkle on your name, seen by everyone running EBC.";
+                ? "Done, all of it. Your name is gold everywhere EBC can see it."
+                : coreEarned
+                    ? "Silver sparkle earned. The Emery set turns it gold."
+                    : "Finish all but the Emery set for a silver sparkle on your name. Finish those too for gold.";
             txt.appendChild(big);
             txt.appendChild(small);
             hero.appendChild(txt);
             wrap.appendChild(hero);
-            // -- the reward, shown either way ------------------------------------
-            const strip = document.createElement("div");
-            strip.style.cssText = "display:flex;align-items:center;gap:9px;padding:7px 10px;border-radius:8px;"
-                + "background:rgba(201,171,114,0.08);border:1px solid " + (earned ? "#c9ab72" : "#5c4a2a") + ";";
-            const info = document.createElement("div");
-            info.style.cssText = "flex:1;min-width:0;";
-            const t1 = document.createElement("div");
-            t1.style.cssText = "font-family:'Trebuchet MS',serif;font-size:11.5px;font-weight:bold;color:#e8d9b8;";
-            t1.textContent = earned ? "Completionist - earned" : "Completionist";
-            info.appendChild(t1);
-            const optNames = optionalAchievementNames();
-            if (optNames.length) {
-                const t2 = document.createElement("div");
-                t2.style.cssText = "font-family:'Trebuchet MS',serif;font-size:10.5px;color:#b7a888;margin-top:1px;";
-                t2.textContent = optNames.join(" and ") + " do not count.";
-                info.appendChild(t2);
-            }
-            // Built by the same code the people lists use, so the preview cannot
+            // -- the two rewards, each shown either way ---------------------------
+            // Built by the same code the people lists use, so a preview cannot
             // drift from the thing it is previewing.
-            const prev = document.createElement("div");
-            prev.style.cssText = "display:flex;align-items:center;gap:5px;margin-top:5px;padding:3px 8px;"
-                + "background:#12070d;border:1px solid #3a2a12;border-radius:6px;"
-                + (earned ? "" : "opacity:0.6;");
-            const nameEl = document.createElement("span");
-            nameEl.className = "ebc-friend-name";
-            nameEl.textContent = resolveName(me) || "You";
-            const decor = decorateName(nameEl, me, true);
-            for (const d of decor.before)
-                prev.appendChild(d);
-            prev.appendChild(nameEl);
-            for (const d of decor.after)
-                prev.appendChild(d);
-            const lbl = document.createElement("span");
-            lbl.style.cssText = "margin-left:auto;font-family:'Trebuchet MS',serif;font-size:9px;color:#8a7860;";
-            lbl.textContent = earned ? "your name now" : "what you would get";
-            prev.appendChild(lbl);
-            info.appendChild(prev);
-            strip.appendChild(info);
-            const count = document.createElement("span");
-            count.style.cssText = "align-self:flex-start;font-family:ui-monospace,Consolas,monospace;font-size:10px;"
-                + "border:1px solid " + (earned ? "#c9ab72" : "#5c4a2a") + ";color:"
-                + (earned ? "#e8cf9a" : "#c0aa88") + ";border-radius:9px;padding:1px 7px;flex-shrink:0;";
-            count.textContent = done + " / " + total;
-            strip.appendChild(count);
-            wrap.appendChild(strip);
+            const tierStrip = (title, sub, got, n, of, mode, edge, dim, tint) => {
+                const strip = document.createElement("div");
+                strip.style.cssText = "display:flex;align-items:center;gap:9px;padding:7px 10px;border-radius:8px;"
+                    + `background:${tint};border:1px solid ${got ? edge : dim};`;
+                const info = document.createElement("div");
+                info.style.cssText = "flex:1;min-width:0;";
+                const t1 = document.createElement("div");
+                t1.style.cssText = "font-family:'Trebuchet MS',serif;font-size:11.5px;font-weight:bold;color:#ece2d4;";
+                t1.textContent = got ? title + " - earned" : title;
+                info.appendChild(t1);
+                const t2 = document.createElement("div");
+                t2.style.cssText = "font-family:'Trebuchet MS',serif;font-size:10.5px;color:#b7a8a0;margin-top:1px;";
+                t2.textContent = sub;
+                info.appendChild(t2);
+                const prev = document.createElement("div");
+                prev.style.cssText = "display:flex;align-items:center;gap:5px;margin-top:5px;padding:3px 8px;"
+                    + "background:#12070d;border:1px solid #2e2228;border-radius:6px;"
+                    + (got ? "" : "opacity:0.6;");
+                const nameEl = document.createElement("span");
+                nameEl.className = "ebc-friend-name";
+                nameEl.textContent = resolveName(me) || "You";
+                const decor = decorateName(nameEl, me, mode);
+                for (const d of decor.before)
+                    prev.appendChild(d);
+                prev.appendChild(nameEl);
+                for (const d of decor.after)
+                    prev.appendChild(d);
+                const lbl = document.createElement("span");
+                lbl.style.cssText = "margin-left:auto;font-family:'Trebuchet MS',serif;font-size:9px;color:#8a7c74;";
+                lbl.textContent = got ? "your name now" : "what you would get";
+                prev.appendChild(lbl);
+                info.appendChild(prev);
+                strip.appendChild(info);
+                const count = document.createElement("span");
+                count.style.cssText = "align-self:flex-start;font-family:ui-monospace,Consolas,monospace;font-size:10px;"
+                    + `border:1px solid ${got ? edge : dim};color:#ddd2c4;border-radius:9px;padding:1px 7px;flex-shrink:0;`;
+                count.textContent = n + " / " + of;
+                strip.appendChild(count);
+                return strip;
+            };
+            const optNames = optionalAchievementNames();
+            wrap.appendChild(tierStrip("Completionist", "Everything except the Emery set.", coreEarned, coreDone, coreTotal, "core", "#c8d2e2", "#3c4250", "rgba(200,210,226,0.06)"));
+            wrap.appendChild(tierStrip("Completionist, gold", "Everything, the Emery set included."
+                + (optNames.length ? " " + optNames.join(" and ") + " do not count." : ""), earned, done, total, "full", "#c9ab72", "#5c4a2a", "rgba(201,171,114,0.08)"));
             return wrap;
         }
         buildAchievementCards() {
@@ -44414,7 +44478,7 @@ This cannot be undone.`, "Cancel", "Delete", () => { clearDataCategory(cat); thi
 
     const MOD_NAME = "EBC";
     const MOD_VERSION = "9.1.8";
-    const SAL_VERSION = 358; // internal sub-version - shown when Emery Versioning is ON
+    const SAL_VERSION = 359; // internal sub-version - shown when Emery Versioning is ON
     const IS_DEV_BUILD = true; // true on dev branch, false on master
     let noticeShown = false;
     // Set to true by the beep hook when we want to let the mod chain through
@@ -44431,6 +44495,7 @@ This cannot be undone.`, "Cancel", "Delete", () => { clearDataCategory(cat); thi
         {
             version: "9.1.9-dev",
             changes: [
+                "New (report 108, Lola): two completion rewards instead of one. Finish everything except the Emery set (16 achievements) and your name gets a silver sparkle. Finish those too (29 in all) and it turns into the gold one, as before. The Emery achievements are meant to stay rare - for people who actually spend time with her - but while they gated the only reward, finishing the rest of EBC earned nothing at all. The achievements page shows both rewards with a preview of each, and other EBC users see the silver one too; older builds just show nothing for it.",
                 "Fix (report 113): you can choose whether your beeps tell people where you are. Every message typed in the EBC messenger carried your current room so the other person got a join button - deliberate, but never a choice, and nothing said it was happening. There is now a pin button beside the emoji button in the message window: the pin means your room is sent, the crossed circle means it is not. On by default so nobody loses the join button.",
                 "Fix (report 111, Greeny): a quick button set to Relaxed arms now actually puts the arms back down. BC sets poses per category, and the button removed the old arm pose from its list without saying 'relax' - so setting only the knees left the arms exactly where they were. Relaxed is now passed through as Relaxed, which is what makes EBC set the arms-at-sides pose. Pose combos and sequences had the same flaw and are fixed too.",
                 "New (report 107, Julia): whatever a protected item covers is protected with it. A vibrator under an owner-locked chastity belt could still be removed, which defeats the belt. Anything blocked by an item with an owner, lover, family or best-friend lock is now left alone by Release All Restraints, the restraint picker and the safeword.",
@@ -51725,7 +51790,7 @@ This cannot be undone.`, "Cancel", "Delete", () => { clearDataCategory(cat); thi
     let lastPresenceSyncTime = 0;
     const PRESENCE_SYNC_COOLDOWN_MS = 6000; // 6 s between sends
     function syncPresenceMarker() {
-        var _a, _b, _c, _d, _e;
+        var _a, _b, _c, _d, _e, _f;
         const shared = ((_a = Player.OnlineSharedSettings) !== null && _a !== void 0 ? _a : (Player.OnlineSharedSettings = {}));
         // getBadgeEnabled() is a LOCAL display toggle only — it does not affect
         // broadcasting. Your EBC presence is always sent so others always see
@@ -51736,13 +51801,19 @@ This cannot be undone.`, "Cancel", "Delete", () => { clearDataCategory(cat); thi
         catch (_a) {
             return false;
         } })();
+        const doneCore = (() => { try {
+            return hasCompletedCore();
+        }
+        catch (_a) {
+            return false;
+        } })();
         const achPct = (() => { try {
             return completionPercent();
         }
         catch (_a) {
             return 0;
         } })();
-        const presence = Object.assign(Object.assign(Object.assign({ version: MOD_VERSION, marker: "EBC", ts: Math.floor(Date.now() / 1000) }, ({ isDev: true } )), (done100 ? { done100: true } : {})), (achPct > 0 ? { achPct } : {}));
+        const presence = Object.assign(Object.assign(Object.assign(Object.assign({ version: MOD_VERSION, marker: "EBC", ts: Math.floor(Date.now() / 1000) }, ({ isDev: true } )), (done100 ? { done100: true } : {})), (doneCore ? { doneCore: true } : {})), (achPct > 0 ? { achPct } : {}));
         // Write to ExtensionSettings only if presence isn't already recorded —
         // avoids a redundant ServerPlayerExtensionSettingsSync on every room join.
         const settings = getAddonSettings(Player, true);
@@ -51750,7 +51821,8 @@ This cannot be undone.`, "Cancel", "Delete", () => { clearDataCategory(cat); thi
             const alreadyStored = ((_b = settings.presence) === null || _b === void 0 ? void 0 : _b.version) === MOD_VERSION
                 && ((_c = settings.presence) === null || _c === void 0 ? void 0 : _c.isDev) === (true )
                 && ((_d = settings.presence) === null || _d === void 0 ? void 0 : _d.done100) === (done100 ? true : undefined)
-                && ((_e = settings.presence) === null || _e === void 0 ? void 0 : _e.achPct) === (achPct > 0 ? achPct : undefined);
+                && ((_e = settings.presence) === null || _e === void 0 ? void 0 : _e.doneCore) === (doneCore ? true : undefined)
+                && ((_f = settings.presence) === null || _f === void 0 ? void 0 : _f.achPct) === (achPct > 0 ? achPct : undefined);
             if (!alreadyStored) {
                 settings.presence = presence;
                 ServerPlayerExtensionSettingsSync(MOD_NAME);
@@ -52744,6 +52816,10 @@ This cannot be undone.`, "Cancel", "Delete", () => { clearDataCategory(cat); thi
                                 if (p.marker === "EBC" && typeof v === "string") {
                                     cacheEBCVersion(c.MemberNumber, v);
                                     cacheEBCComplete(c.MemberNumber, p.done100 === true);
+                                    // done100 implies the core set too, which covers anyone whose
+                                    // build predates the core flag.
+                                    cacheEBCCore(c.MemberNumber, p.doneCore === true
+                                        || p.done100 === true);
                                     const pp = p.achPct;
                                     cacheEBCAchPct(c.MemberNumber, typeof pp === "number" ? pp : null);
                                 }

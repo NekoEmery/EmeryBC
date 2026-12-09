@@ -340,6 +340,18 @@ export function isEBCComplete(memberNumber: number): boolean {
     return ebcCompleteCache.has(memberNumber);
 }
 
+// Everything but the Emery set - the simpler of the two rewards.
+const ebcCoreCache = new Set<number>();
+
+export function cacheEBCCore(memberNumber: number, core: boolean): void {
+    if (core) ebcCoreCache.add(memberNumber);
+    else ebcCoreCache.delete(memberNumber);
+}
+
+export function isEBCCore(memberNumber: number): boolean {
+    return ebcCoreCache.has(memberNumber);
+}
+
 // Overall achievement percentage, as broadcast with their presence. Memory only
 // for the same reason as the completion flag - it is theirs, and it changes.
 const ebcAchPct = new Map<number, number>();
