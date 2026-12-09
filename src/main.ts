@@ -31,7 +31,7 @@ import bcModSdk from "bondage-club-mod-sdk";
 import { isAchievementUser, hasCompletedEverything, hasCompletedCore, completionPercent, achievementScanRoom, achievementOnActivity, achievementOnItemApply, handleAchievementShareMessage } from "./modules/achievements";
 
 const MOD_NAME = "EBC";
-const MOD_VERSION = "9.1.8";
+const MOD_VERSION = "9.1.9";
 const SAL_VERSION  = 359;   // internal sub-version - shown when Emery Versioning is ON
 const IS_DEV_BUILD = true; // true on dev branch, false on master
 
@@ -50,7 +50,7 @@ const afkBeepCooldown = new Map<number, number>(); // memberNumber → last beep
 const AFK_REPLY_COOLDOWN_MS = 30 * 60 * 1000;
 const CHANGELOG: Array<{ version: string; changes: string[] }> = [
     {
-        version: "9.1.9-dev",
+        version: "9.1.9",
         changes: [
             "New (report 108, Lola): two completion rewards instead of one. Finish everything except the Emery set (16 achievements) and your name gets a silver sparkle. Finish those too (29 in all) and it turns into the gold one, as before. The Emery achievements are meant to stay rare - for people who actually spend time with her - but while they gated the only reward, finishing the rest of EBC earned nothing at all. The achievements page shows both rewards with a preview of each, and other EBC users see the silver one too; older builds just show nothing for it.",
             "Fix (report 113): you can choose whether your beeps tell people where you are. Every message typed in the EBC messenger carried your current room so the other person got a join button - deliberate, but never a choice, and nothing said it was happening. There is now a pin button beside the emoji button in the message window: the pin means your room is sent, the crossed circle means it is not. On by default so nobody loses the join button.",
