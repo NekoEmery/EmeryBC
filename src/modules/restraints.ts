@@ -3,6 +3,7 @@
 import { UI } from "./ui";
 import { callBC } from "./bcUtils";
 import { RESTRAINT_GROUPS, getOutfitWhitelist } from "./outfitManager";
+import { isBestFriendLock, coveredGroups } from "./protection";
 
 // Returns true if the DOGS mod (Devious Obligate Great Stuff) is loaded.
 // DOGS intercepts InventoryUnlock and restores padlocked items via server hooks,
@@ -24,7 +25,23 @@ function isProtectedLock(item: Item): boolean {
     const lock = (item.Property?.LockedBy as string | undefined ?? "").toLowerCase();
     if (!lock) return false;
     return lock.includes("owner") || lock.includes("lover") || lock.includes("family")
-        || (lock.includes("exclusive") && isDogsActive());
+        || (lock.includes("exclusive") && isDogsActive())
+        // BCTweaks best-friend locks. These were protected from the safeword in
+        // 9.1.8 but not from here, because the two kept separate lists.
+        || isBestFriendLock(item);
+}
+
+/**
+ * Protected by its own lock, or out of reach under something that is.
+ *
+ * Everything in this file that removes or unlocks goes through this, so a
+ * vibrator under an owner-locked chastity belt is left alone along with the
+ * belt rather than being taken out from underneath it.
+ */
+function isProtectedItem(item: Item, covered?: Set<string>): boolean {
+    if (isProtectedLock(item)) return true;
+    const c = covered ?? coveredGroups(isProtectedLock);
+    return c.has(item.Asset.Group.Name);
 }
 
 /**
@@ -88,11 +105,12 @@ export function releaseRestraints(): void {
     // Only respect ownership locks — NOT the outfit whitelist.
     // The whitelist protects slots from outfit AUTO-CHANGES; it should not block
     // an explicit "release all restraints" command.
+    const covered = coveredGroups(isProtectedLock);
     const toRemove = Player.Appearance.filter(
-        item => RESTRAINT_GROUPS.has(item.Asset.Group.Name) && !isProtectedLock(item)
+        item => RESTRAINT_GROUPS.has(item.Asset.Group.Name) && !isProtectedItem(item, covered)
     );
     const skipped = Player.Appearance.filter(
-        item => RESTRAINT_GROUPS.has(item.Asset.Group.Name) && isProtectedLock(item)
+        item => RESTRAINT_GROUPS.has(item.Asset.Group.Name) && isProtectedItem(item, covered)
     );
 
     if (toRemove.length === 0) {
@@ -127,23 +145,24 @@ export function releaseRestraints(): void {
 // Respects ownership locks but not the outfit whitelist (whitelist = auto-change only).
 export function getPlayerRestraints(): Array<{ group: string; name: string }> {
     return Player.Appearance
-        .filter(item => RESTRAINT_GROUPS.has(item.Asset.Group.Name) && !isProtectedLock(item))
+        .filter(item => RESTRAINT_GROUPS.has(item.Asset.Group.Name) && !isProtectedItem(item))
         .map(item => ({ group: item.Asset.Group.Name, name: item.Asset.Name }));
 }
 
 // Returns locked (non-protected) items currently worn by the player.
 export function getPlayerLockedItems(): Array<{ group: string; name: string }> {
     return Player.Appearance
-        .filter(item => !!(item.Property?.LockedBy) && !isProtectedLock(item))
+        .filter(item => !!(item.Property?.LockedBy) && !isProtectedItem(item))
         .map(item => ({ group: item.Asset.Group.Name, name: item.Asset.Name }));
 }
 
 // Removes specific items by group name from the player. Returns count removed.
 export function removePlayerSpecificItems(groups: string[]): number {
     const groupSet = new Set(groups);
+    const covered = coveredGroups(isProtectedLock);
     const before = Player.Appearance.length;
     Player.Appearance = Player.Appearance.filter(
-        item => !groupSet.has(item.Asset.Group.Name)
+        item => !groupSet.has(item.Asset.Group.Name) || isProtectedItem(item, covered)
     );
     const count = before - Player.Appearance.length;
     if (count > 0) {

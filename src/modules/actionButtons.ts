@@ -2,8 +2,8 @@
 import { UI } from "./ui";
 import { sendRoomEmote } from "./bcSpeech";
 import { callBC, getSettings, syncSettings } from "./bcUtils";
-import { applyExprPresetWithRevert } from "./expressions";
-import { applyPoses, getCurrentPoses, KNOWN_POSES } from "./poses";
+import { applyExprPresetWithRevert, getExpressionSequences, playExpressionSequence } from "./expressions";
+import { applyPoses, applyPosesSequential, getCurrentPoses, getPoseCombos, KNOWN_POSES } from "./poses";
 
 export type ActionStyle = "action" | "emote" | "seq";
 // "action" = (Name text)
@@ -21,6 +21,8 @@ export interface ActionButton {
     exprDurationMs?: number;  // ms before reverting back (0 = keep forever)
     bodyPoseKey?: string;     // undefined = no change; "" = Stand; pose key = apply
     armPoseKey?: string;      // undefined = no change; "" = Relaxed; pose key = apply
+    exprSequenceId?: string;  // optional expression sequence to play (replaces the single face)
+    poseComboId?: string;     // optional pose combo to run (replaces the single pose)
 }
 
 export const DEFAULT_BUTTONS: ActionButton[] = [
@@ -1083,8 +1085,28 @@ export function handleActionButtonClick(): boolean {
             _btnLastFire.set(cdKey, now);
             const animOk = triggerLabelAnimation(btn.label);
             if (animOk) sendAction(btn.emote, btn.style ?? "action", btn.includeNameInAnnounce !== false);
-            if (btn.exprPresetId) applyExprPresetWithRevert(btn.exprPresetId, btn.exprDurationMs ?? 0);
-            if (btn.bodyPoseKey !== undefined || btn.armPoseKey !== undefined) {
+            // A sequence or a combo replaces the single face or pose. Running both
+            // would have two things writing the face or the pose at the same time,
+            // and whichever finished last would win.
+            const seq = btn.exprSequenceId
+                ? getExpressionSequences().find(x => x.id === btn.exprSequenceId)
+                : undefined;
+            const combo = btn.poseComboId
+                ? getPoseCombos().find(x => x.id === btn.poseComboId)
+                : undefined;
+
+            if (seq) {
+                try { playExpressionSequence(seq); } catch { /* ignore */ }
+            } else if (btn.exprPresetId) {
+                applyExprPresetWithRevert(btn.exprPresetId, btn.exprDurationMs ?? 0);
+            }
+
+            if (combo) {
+                // The combo's poses only - not applyCombo, which also posts the
+                // combo's own announcement. The button already says what it does,
+                // and saying it twice is noise in the room.
+                try { applyPosesSequential(combo.poses ?? [], combo.stepDelayMs ?? 420); } catch { /* ignore */ }
+            } else if (btn.bodyPoseKey !== undefined || btn.armPoseKey !== undefined) {
                 try {
                     const live = getCurrentPoses();
                     const armKeys = KNOWN_POSES.find(g => g.group === "Arms")?.poses.map(p => p.key).filter(Boolean) ?? [];
@@ -1096,7 +1118,13 @@ export function handleActionButtonClick(): boolean {
                     }
                     if (btn.armPoseKey !== undefined) {
                         result = result.filter(p => !armKeys.includes(p));
-                        if (btn.armPoseKey) result.push(btn.armPoseKey);
+                        // "" is Relaxed, and it has to reach applyPoses as "" -
+                        // that is the only thing that sends it down the path that
+                        // actually puts the arms back at the sides. Dropping the
+                        // arm pose from the list was not enough: BC sets poses per
+                        // category, so setting only the knees left the arms where
+                        // they were.
+                        result.push(btn.armPoseKey);
                     }
                     applyPoses(result);
                 } catch { /* ignore */ }

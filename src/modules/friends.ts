@@ -5,6 +5,7 @@
 import { getSettings, syncSettings } from "./bcUtils";
 import { sendBeepViaBC } from "./bcSpeech";
 import { getSharedRoom } from "./privateRooms";
+import { getBeepShareRoom } from "./settings";
 
 /**
  * Some BC mods (WCE, FBC, etc.) append metadata to beep messages in two forms:
@@ -337,6 +338,18 @@ export function cacheEBCComplete(memberNumber: number, complete: boolean): void 
 /** True when this person has told us they finished every achievement. */
 export function isEBCComplete(memberNumber: number): boolean {
     return ebcCompleteCache.has(memberNumber);
+}
+
+// Everything but the Emery set - the simpler of the two rewards.
+const ebcCoreCache = new Set<number>();
+
+export function cacheEBCCore(memberNumber: number, core: boolean): void {
+    if (core) ebcCoreCache.add(memberNumber);
+    else ebcCoreCache.delete(memberNumber);
+}
+
+export function isEBCCore(memberNumber: number): boolean {
+    return ebcCoreCache.has(memberNumber);
 }
 
 // Overall achievement percentage, as broadcast with their presence. Memory only
@@ -1000,7 +1013,7 @@ export function sendBeep(memberNumber: number, message: string): void {
 
     let delivered = true;
     try {
-        delivered = sendBeepViaBC(memberNumber, message, true);
+        delivered = sendBeepViaBC(memberNumber, message, getBeepShareRoom());
     } catch { /* ignore */ }
 
     const ts = Date.now();

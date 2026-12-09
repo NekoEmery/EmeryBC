@@ -109,16 +109,16 @@ import {
     removePlayerSpecificItems,
     unlockPlayerSpecificItems,
 } from "./restraints";
-import { getBadgeEnabled, setBadgeEnabled, getShowOthersBadge, setShowOthersBadge, getShowVersionBadge, setShowVersionBadge, getShowSalVersion, setShowSalVersion, getShowOthersVersionBadge, setShowOthersVersionBadge, getActionButtonsVisible, setActionButtonsVisible, getAntiRestraintEnabled, setAntiRestraintEnabled, getAntiRestraintConfirm, setAntiRestraintConfirm, getBeepMuted, setBeepMuted, getSuppressNativeBeep, setSuppressNativeBeep, getUseNativeBeepSound, setUseNativeBeepSound, getOnlineSoundEnabled, setOnlineSoundEnabled, getAfkEnabled, setAfkEnabled, getAfkThreshold, setAfkThreshold, getAfkMessage, setAfkMessage, getOocEnabled, setOocEnabled, getRoomHistoryEnabled, setRoomHistoryEnabled, getRestraintLogEnabled, setRestraintLogEnabled, getPeopleMet, clearPeopleMet, PersonMet, getBadgeStyle, setBadgeStyle, getOthersBadgeStyle, setOthersBadgeStyle, type BadgeStyle, getBadgeScale, setBadgeScale, getTextBadgeScale, setTextBadgeScale, getCatBadgeScale, setCatBadgeScale, getBadgeBgOpacity, setBadgeBgOpacity, getBadgeTextOpacity, setBadgeTextOpacity, getBadgeOffsetX, setBadgeOffsetX, getBadgeOffsetY, setBadgeOffsetY, getBadgeDragMode, setBadgeDragMode, getBadgeDragStyleTarget, setBadgeDragStyleTarget, resetBadgePosition, resetCatBadgePosition, getVersionTextOffsetX, setVersionTextOffsetX, getVersionTextOffsetY, setVersionTextOffsetY, resetVersionTextPosition, isSpecialFriend, addSpecialFriend, removeSpecialFriend, isBeepMemberMuted, toggleMutedBeepMember, getQuickReplies, saveQuickReplies, getAntiRestraintAnnounce, setAntiRestraintAnnounce, getDomSetAnnounce, setDomSetAnnounce, getEscapeEmoteText, setEscapeEmoteText, getLianChatCompat, setLianChatCompat, getToastSticky, setToastSticky, getToastDurationSec, setToastDurationSec, getUsersLayout, setUsersLayout, getQuickActionsInButtons, setQuickActionsInButtons, getBeepVolume, setBeepVolume, EBC_DATA_CATEGORIES, type DataCategory, exportDataCategories, exportAllData, importDataBackup, getDataCategorySize, clearDataCategory, getDataCategoryLocation, setDataCategoryLocation, getDataCategoryDeviceSize, DEVICE_SUGGESTED, getTopBarButton, setTopBarButton, getAntiRestraintAllowList, toggleAntiRestraintAllowed, getInboxShowAll, setInboxShowAll } from "./settings";
+import { getBadgeEnabled, setBadgeEnabled, getShowOthersBadge, setShowOthersBadge, getShowVersionBadge, setShowVersionBadge, getShowSalVersion, setShowSalVersion, getShowOthersVersionBadge, setShowOthersVersionBadge, getActionButtonsVisible, setActionButtonsVisible, getAntiRestraintEnabled, setAntiRestraintEnabled, getAntiRestraintConfirm, setAntiRestraintConfirm, getBeepMuted, setBeepMuted, getSuppressNativeBeep, setSuppressNativeBeep, getUseNativeBeepSound, setUseNativeBeepSound, getOnlineSoundEnabled, setOnlineSoundEnabled, getAfkEnabled, setAfkEnabled, getAfkThreshold, setAfkThreshold, getAfkMessage, setAfkMessage, getOocEnabled, setOocEnabled, getRoomHistoryEnabled, setRoomHistoryEnabled, getRestraintLogEnabled, setRestraintLogEnabled, getPeopleMet, clearPeopleMet, PersonMet, getBadgeStyle, setBadgeStyle, getOthersBadgeStyle, setOthersBadgeStyle, type BadgeStyle, getBadgeScale, setBadgeScale, getTextBadgeScale, setTextBadgeScale, getCatBadgeScale, setCatBadgeScale, getBadgeBgOpacity, setBadgeBgOpacity, getBadgeTextOpacity, setBadgeTextOpacity, getBadgeOffsetX, setBadgeOffsetX, getBadgeOffsetY, setBadgeOffsetY, getBadgeDragMode, setBadgeDragMode, getBadgeDragStyleTarget, setBadgeDragStyleTarget, resetBadgePosition, resetCatBadgePosition, getVersionTextOffsetX, setVersionTextOffsetX, getVersionTextOffsetY, setVersionTextOffsetY, resetVersionTextPosition, isSpecialFriend, addSpecialFriend, removeSpecialFriend, isBeepMemberMuted, toggleMutedBeepMember, getQuickReplies, saveQuickReplies, getAntiRestraintAnnounce, setAntiRestraintAnnounce, getDomSetAnnounce, setDomSetAnnounce, getEscapeEmoteText, setEscapeEmoteText, getLianChatCompat, setLianChatCompat, getToastSticky, setToastSticky, getToastDurationSec, setToastDurationSec, getUsersLayout, setUsersLayout, getQuickActionsInButtons, setQuickActionsInButtons, getBeepVolume, setBeepVolume, EBC_DATA_CATEGORIES, type DataCategory, exportDataCategories, exportAllData, importDataBackup, getDataCategorySize, clearDataCategory, getDataCategoryLocation, setDataCategoryLocation, getDataCategoryDeviceSize, DEVICE_SUGGESTED, getTopBarButton, setTopBarButton, getAntiRestraintAllowList, toggleAntiRestraintAllowed, getInboxShowAll, setInboxShowAll, getBeepShareRoom, setBeepShareRoom } from "./settings";
 import { snapshotPlayerRestraints } from "./antiRestraint";
 import { getCurrentVisit, getVisitedHistory, clearRoomHistory, detectNewJoins } from "./roomHistory";
 import { getRestraintLog, clearRestraintLog } from "./restraintLog";
 import { getMapFogOff, setMapFogOff, getMapSuperPowers, setMapSuperPowers, hasMapKey, setMapKey, inMapRoom, MAP_KEYS } from "./mapCheats";
-import { getFriendList, getFriendStatus, isEBCComplete, getEBCAchPct, getFriendTagList, setFriendTagList, FriendTag, getConversation, clearConversation, getBeepHistory, sendBeep, resolveName, cacheName, addBeepEntry, BeepEntry, getFriendOnlineInfo, getEBCVersion, cacheEBCVersion, isFriendPinned, togglePinFriend, isOnWatchList, toggleOnlineWatch, stripBeepMetadata, getLastSeen, formatLastSeen, getFriendSince, syncFriendsSince, getCharacterBundle, getLockedTag, getLockedTagMembers, getAccountName, getGroups, saveGroups, makeGroupId, encodeGroupTag, addGroupBeepEntry, getGroupHistory, getPendingMessagesCleaned, cancelPendingMessage, isBeepBlocked, deleteBeepEntry, setQueueDeliveredCallback, type EBCGroup, type GroupBeepEntry } from "./friends";
+import { getFriendList, getFriendStatus, isEBCCore, isEBCComplete, getEBCAchPct, getFriendTagList, setFriendTagList, FriendTag, getConversation, clearConversation, getBeepHistory, sendBeep, resolveName, cacheName, addBeepEntry, BeepEntry, getFriendOnlineInfo, getEBCVersion, cacheEBCVersion, isFriendPinned, togglePinFriend, isOnWatchList, toggleOnlineWatch, stripBeepMetadata, getLastSeen, formatLastSeen, getFriendSince, syncFriendsSince, getCharacterBundle, getLockedTag, getLockedTagMembers, getAccountName, getGroups, saveGroups, makeGroupId, encodeGroupTag, addGroupBeepEntry, getGroupHistory, getPendingMessagesCleaned, cancelPendingMessage, isBeepBlocked, deleteBeepEntry, setQueueDeliveredCallback, type EBCGroup, type GroupBeepEntry } from "./friends";
 import { isDevLogEnabled, setDevLogEnabled, getDevLog, clearDevLog, pushTestEntry } from "./devLog";
 import { xtoysConnect, xtoysDisconnect, xtoysStatus, xtoysLog, getXToysWebhookId, isXToysUser } from "./xtoys";
 import { registerOpenBeepCallback } from "./macros";
-import { isAchievementUser, hasCompletedEverything, completionProgress, shareOverallProgress, isOptionalAchievement, optionalAchievementNames, setAchievementsChangedCallback, isAchievementsOptedOut, setAchievementsOptedOut, getAchievementProgress, ACHIEVEMENT_CLASSES, shareAchievement, getShareCooldownMs, achievementOnFeedbackSent, getShowSharedPlaques, setShowSharedPlaques, achievementDesc, crewRosterStatus, canResetAchievements, hasAchievementBackup, achievementBackupAge, resetAchievementsForTesting, restoreAchievements, type ShareMode } from "./achievements";
+import { isAchievementUser, hasCompletedEverything, hasCompletedCore, coreProgress, completionProgress, shareOverallProgress, isOptionalAchievement, optionalAchievementNames, setAchievementsChangedCallback, isAchievementsOptedOut, setAchievementsOptedOut, getAchievementProgress, ACHIEVEMENT_CLASSES, shareAchievement, getShareCooldownMs, achievementOnFeedbackSent, getShowSharedPlaques, setShowSharedPlaques, achievementDesc, crewRosterStatus, canResetAchievements, hasAchievementBackup, achievementBackupAge, resetAchievementsForTesting, restoreAchievements, type ShareMode } from "./achievements";
 import { callBC, syncSettings, getSettings, getCurrentRoomName, isInCurrentRoom, getSettingsBlobSize, SETTINGS_FLUSH_CAP } from "./bcUtils";
 import { getSafewordConfig, setSafewordConfig, isGraceActive, getGraceRemaining, endGrace } from "./safeword";
 import {
@@ -4438,7 +4438,7 @@ function makeDraggable(el: HTMLElement): void {
  */
 interface NameDecor { before: HTMLElement[]; after: HTMLElement[] }
 
-function decorateName(el: HTMLElement, num: number, forcePreview = false): NameDecor {
+function decorateName(el: HTMLElement, num: number, preview: false | "core" | "full" = false): NameDecor {
     const before: HTMLElement[] = [];
     const after: HTMLElement[] = [];
 
@@ -4470,18 +4470,35 @@ function decorateName(el: HTMLElement, num: number, forcePreview = false): NameD
         before.push(paw);
     }
 
-    const complete = forcePreview || (num === (Player as { MemberNumber?: number })?.MemberNumber
+    const self = num === (Player as { MemberNumber?: number })?.MemberNumber;
+    const full = preview === "full" || (!preview && (self
         ? (() => { try { return hasCompletedEverything(); } catch { return false; } })()
-        : isEBCComplete(num));
+        : isEBCComplete(num)));
+    const core = !full && (preview === "core" || (!preview && (self
+        ? (() => { try { return hasCompletedCore(); } catch { return false; } })()
+        : isEBCCore(num))));
 
-    if (complete) {
+    if (full) {
+        // The full reward: everything, the Emery set included. Gold name and
+        // gold twinkles - the one that is meant to be rare.
         if (!vip) applyGradientText(el, "#c9ab72", "#fff3c4");
         for (const [arr, delay] of [[before, "0s"], [after, "0.65s"]] as const) {
             const st = document.createElement("span");
             st.textContent = "✦";
-            st.title = "Every achievement unlocked";
+            st.title = "Every achievement unlocked, the Emery set included";
             st.style.cssText = "color:#ffe9a8;font-size:11px;flex-shrink:0;"
                 + `animation:ebc-twinkle 1.9s ease-in-out infinite;animation-delay:${delay};`;
+            arr.push(st);
+        }
+    } else if (core) {
+        // The simpler reward: everything but the Emery set. Silver twinkles and
+        // the name left as it is - a mark of finishing, not the gold one.
+        for (const [arr, delay] of [[before, "0s"], [after, "0.8s"]] as const) {
+            const st = document.createElement("span");
+            st.textContent = "✧";
+            st.title = "Every achievement unlocked, apart from the Emery set";
+            st.style.cssText = "color:#dfe6f2;font-size:11px;flex-shrink:0;"
+                + `animation:ebc-twinkle 2.4s ease-in-out infinite;animation-delay:${delay};`;
             arr.push(st);
         }
     }
@@ -7695,8 +7712,6 @@ export class EBCDrawer {
     private renderSettingsTab(): void {
         this.renderDev(true);
     }
-
-    /** Show or hide each pinned strip based on the active tab and the stored filter. */
 
     /**
      * Apply the stored panel opacity to the .ebc-panel element.
@@ -12143,6 +12158,21 @@ This cannot be undone.`,
             const lbl = document.createElement("span");
             lbl.className = "ebc-section-label";
             lbl.style.margin = "0";
+            // Colour and casing set here as well as in the class.
+            //
+            // "Expression Sequences" renders dark and in mixed case while
+            // "EXPRESSIONS" - built by this same helper, one call later, with the
+            // same class - renders bright and uppercase. I could not find the
+            // cause: the stylesheet is well formed, the rule is present in the
+            // bundle, and nothing else in the CSS touches this class. Rather than
+            // guess at it again, the two properties that are visibly wrong are
+            // stated on the element, where nothing can quietly fail to apply.
+            //
+            // Deliberately NOT font-size or padding: those are what the touch
+            // rules scale with !important, and an inline value would beat them
+            // and leave these headings desktop-sized on a tablet.
+            lbl.style.color = "#e7c6d3";
+            lbl.style.textTransform = "uppercase";
             lbl.textContent = title;
             hdr.appendChild(chev);
             hdr.appendChild(lbl);
@@ -15608,6 +15638,26 @@ This cannot be undone.`,
             }
         });
 
+        // Whether this beep tells them where you are. Shown here rather than
+        // buried in settings, because it is a decision about each message you
+        // send - and it used to happen on every one without saying so.
+        const roomBtn = document.createElement("button");
+        roomBtn.className = "ebc-beep-win-hbtn";
+        const paintRoomBtn = (): void => {
+            const on = getBeepShareRoom();
+            roomBtn.textContent = on ? "📍" : "🚫";
+            roomBtn.style.opacity = on ? "" : "0.75";
+            roomBtn.title = on
+                ? "Your room is sent with your beeps, so they can join you. Click to stop sending it."
+                : "Your room is NOT sent with your beeps. Click to send it again.";
+        };
+        paintRoomBtn();
+        roomBtn.addEventListener("click", (ev) => {
+            ev.stopPropagation();
+            setBeepShareRoom(!getBeepShareRoom());
+            paintRoomBtn();
+        });
+
         const sendBtn = document.createElement("button");
         sendBtn.className = "ebc-beep-win-send";
         sendBtn.textContent = "Send";
@@ -15639,6 +15689,7 @@ This cannot be undone.`,
         footer.appendChild(qrToggle);
         footer.appendChild(input);
         footer.appendChild(charCounter);
+        footer.appendChild(roomBtn);
         footer.appendChild(emojiBtn);
         footer.appendChild(sendBtn);
         footer.appendChild(emojiPicker); // absolute-positioned, does not affect flex flow
@@ -19193,63 +19244,78 @@ This cannot be undone.`,
         const small = document.createElement("div");
         small.style.cssText = "font-family:'Trebuchet MS',serif;font-size:11px;color:#b79aa8;"
             + "margin-top:3px;line-height:1.45;";
+        const [coreDone, coreTotal] = coreProgress();
+        const coreEarned = coreTotal > 0 && coreDone >= coreTotal;
         small.textContent = earned
-            ? "Done. Your name carries the sparkle everywhere EBC can see it."
-            : "Finish them all for a gold sparkle on your name, seen by everyone running EBC.";
+            ? "Done, all of it. Your name is gold everywhere EBC can see it."
+            : coreEarned
+                ? "Silver sparkle earned. The Emery set turns it gold."
+                : "Finish all but the Emery set for a silver sparkle on your name. Finish those too for gold.";
         txt.appendChild(big);
         txt.appendChild(small);
         hero.appendChild(txt);
         wrap.appendChild(hero);
 
-        // -- the reward, shown either way ------------------------------------
-        const strip = document.createElement("div");
-        strip.style.cssText = "display:flex;align-items:center;gap:9px;padding:7px 10px;border-radius:8px;"
-            + "background:rgba(201,171,114,0.08);border:1px solid " + (earned ? "#c9ab72" : "#5c4a2a") + ";";
+        // -- the two rewards, each shown either way ---------------------------
+        // Built by the same code the people lists use, so a preview cannot
+        // drift from the thing it is previewing.
+        const tierStrip = (
+            title: string, sub: string, got: boolean, n: number, of: number,
+            mode: "core" | "full", edge: string, dim: string, tint: string,
+        ): HTMLElement => {
+            const strip = document.createElement("div");
+            strip.style.cssText = "display:flex;align-items:center;gap:9px;padding:7px 10px;border-radius:8px;"
+                + `background:${tint};border:1px solid ${got ? edge : dim};`;
 
-        const info = document.createElement("div");
-        info.style.cssText = "flex:1;min-width:0;";
-        const t1 = document.createElement("div");
-        t1.style.cssText = "font-family:'Trebuchet MS',serif;font-size:11.5px;font-weight:bold;color:#e8d9b8;";
-        t1.textContent = earned ? "Completionist - earned" : "Completionist";
-        info.appendChild(t1);
+            const info = document.createElement("div");
+            info.style.cssText = "flex:1;min-width:0;";
+            const t1 = document.createElement("div");
+            t1.style.cssText = "font-family:'Trebuchet MS',serif;font-size:11.5px;font-weight:bold;color:#ece2d4;";
+            t1.textContent = got ? title + " - earned" : title;
+            info.appendChild(t1);
+            const t2 = document.createElement("div");
+            t2.style.cssText = "font-family:'Trebuchet MS',serif;font-size:10.5px;color:#b7a8a0;margin-top:1px;";
+            t2.textContent = sub;
+            info.appendChild(t2);
+
+            const prev = document.createElement("div");
+            prev.style.cssText = "display:flex;align-items:center;gap:5px;margin-top:5px;padding:3px 8px;"
+                + "background:#12070d;border:1px solid #2e2228;border-radius:6px;"
+                + (got ? "" : "opacity:0.6;");
+            const nameEl = document.createElement("span");
+            nameEl.className = "ebc-friend-name";
+            nameEl.textContent = resolveName(me) || "You";
+            const decor = decorateName(nameEl, me, mode);
+            for (const d of decor.before) prev.appendChild(d);
+            prev.appendChild(nameEl);
+            for (const d of decor.after) prev.appendChild(d);
+            const lbl = document.createElement("span");
+            lbl.style.cssText = "margin-left:auto;font-family:'Trebuchet MS',serif;font-size:9px;color:#8a7c74;";
+            lbl.textContent = got ? "your name now" : "what you would get";
+            prev.appendChild(lbl);
+            info.appendChild(prev);
+            strip.appendChild(info);
+
+            const count = document.createElement("span");
+            count.style.cssText = "align-self:flex-start;font-family:ui-monospace,Consolas,monospace;font-size:10px;"
+                + `border:1px solid ${got ? edge : dim};color:#ddd2c4;border-radius:9px;padding:1px 7px;flex-shrink:0;`;
+            count.textContent = n + " / " + of;
+            strip.appendChild(count);
+            return strip;
+        };
 
         const optNames = optionalAchievementNames();
-        if (optNames.length) {
-            const t2 = document.createElement("div");
-            t2.style.cssText = "font-family:'Trebuchet MS',serif;font-size:10.5px;color:#b7a888;margin-top:1px;";
-            t2.textContent = optNames.join(" and ") + " do not count.";
-            info.appendChild(t2);
-        }
-
-        // Built by the same code the people lists use, so the preview cannot
-        // drift from the thing it is previewing.
-        const prev = document.createElement("div");
-        prev.style.cssText = "display:flex;align-items:center;gap:5px;margin-top:5px;padding:3px 8px;"
-            + "background:#12070d;border:1px solid #3a2a12;border-radius:6px;"
-            + (earned ? "" : "opacity:0.6;");
-        const nameEl = document.createElement("span");
-        nameEl.className = "ebc-friend-name";
-        nameEl.textContent = resolveName(me) || "You";
-        const decor = decorateName(nameEl, me, true);
-        for (const d of decor.before) prev.appendChild(d);
-        prev.appendChild(nameEl);
-        for (const d of decor.after) prev.appendChild(d);
-        const lbl = document.createElement("span");
-        lbl.style.cssText = "margin-left:auto;font-family:'Trebuchet MS',serif;font-size:9px;color:#8a7860;";
-        lbl.textContent = earned ? "your name now" : "what you would get";
-        prev.appendChild(lbl);
-        info.appendChild(prev);
-
-        strip.appendChild(info);
-
-        const count = document.createElement("span");
-        count.style.cssText = "align-self:flex-start;font-family:ui-monospace,Consolas,monospace;font-size:10px;"
-            + "border:1px solid " + (earned ? "#c9ab72" : "#5c4a2a") + ";color:"
-            + (earned ? "#e8cf9a" : "#c0aa88") + ";border-radius:9px;padding:1px 7px;flex-shrink:0;";
-        count.textContent = done + " / " + total;
-        strip.appendChild(count);
-
-        wrap.appendChild(strip);
+        wrap.appendChild(tierStrip(
+            "Completionist",
+            "Everything except the Emery set.",
+            coreEarned, coreDone, coreTotal, "core",
+            "#c8d2e2", "#3c4250", "rgba(200,210,226,0.06)"));
+        wrap.appendChild(tierStrip(
+            "Completionist, gold",
+            "Everything, the Emery set included."
+                + (optNames.length ? " " + optNames.join(" and ") + " do not count." : ""),
+            earned, done, total, "full",
+            "#c9ab72", "#5c4a2a", "rgba(201,171,114,0.08)"));
         return wrap;
     }
 
@@ -19874,6 +19940,48 @@ This cannot be undone.`,
         const body = this.tabBody();
         if (!body) return;
         while (body.firstChild) body.removeChild(body.firstChild);
+
+        // Text size, first thing on SETTINGS.
+        //
+        // The slider already existed, three levels down: SETTINGS, the Drawer
+        // pill, then Drawer Preferences. Someone searched the whole panel for a
+        // way to make the text bigger and found only the name-tag sizes. Small
+        // text is the reason you cannot find small settings, so this one sits
+        // above everything else, with buttons big enough to hit.
+        if (grouped) {
+            const row = document.createElement("div");
+            row.className = "ebc-opt-row";
+            row.style.marginBottom = "8px";
+            const lbl = document.createElement("span");
+            lbl.className = "ebc-opt-label";
+            lbl.textContent = "Text size";
+            const val = document.createElement("span");
+            val.className = "ebc-opt-label";
+            val.style.cssText = "flex:0 0 auto;min-width:44px;text-align:center;font-variant-numeric:tabular-nums;";
+            const paint = (): void => { val.textContent = Math.round(loadPanelZoom() * 100) + "%"; };
+            const step = (delta: number): void => {
+                const v = Math.max(0.7, Math.min(2.5, Math.round((loadPanelZoom() + delta) * 10) / 10));
+                savePanelZoom(v);
+                this.applyPanelZoom(v);
+                paint();
+            };
+            const smaller = document.createElement("button");
+            smaller.className = "ebc-opt-btn";
+            smaller.textContent = "A-";
+            smaller.title = "Smaller text";
+            smaller.addEventListener("click", () => step(-0.1));
+            const bigger = document.createElement("button");
+            bigger.className = "ebc-opt-btn";
+            bigger.textContent = "A+";
+            bigger.title = "Bigger text";
+            bigger.addEventListener("click", () => step(0.1));
+            paint();
+            row.appendChild(lbl);
+            row.appendChild(smaller);
+            row.appendChild(val);
+            row.appendChild(bigger);
+            body.appendChild(row);
+        }
 
         const devTabs = getUsersLayout() === "tabs";
         const devSections: Array<{ label: string; el: HTMLElement }> = [];
@@ -22902,6 +23010,58 @@ This cannot be undone.`,
                     poseRow.appendChild(bodySel);
                     poseRow.appendChild(armSel);
                     row.appendChild(poseRow);
+                }
+
+                // -- Sequence / combo rows --
+                // Only shown when there is something to pick, like the Face row.
+                {
+                    const SEL_CSS2 = "font-family:'Trebuchet MS',serif;font-size:11px;background:#1b0d17;border:1px solid #3a1928;border-radius:3px;color:#e8c8e8;padding:1px 4px;outline:none;flex:1;min-width:0;";
+                    const LBL_CSS2 = "font-family:'Trebuchet MS',serif;font-size:11px;color:#cf6f98;flex-shrink:0;font-weight:bold;";
+
+                    const mkPick = (
+                        label: string, hint: string, none: string,
+                        items: Array<{ id: string; name: string }>,
+                        current: string | undefined,
+                        set: (v: string | undefined) => void,
+                    ): void => {
+                        if (items.length === 0) return;
+                        const line = document.createElement("div");
+                        line.style.cssText = "display:flex;gap:4px;align-items:center;padding:2px 0;";
+                        const lbl = document.createElement("span");
+                        lbl.style.cssText = LBL_CSS2;
+                        lbl.textContent = label;
+                        lbl.title = hint;
+                        const sel = document.createElement("select");
+                        sel.style.cssText = SEL_CSS2;
+                        sel.title = hint;
+                        const noneOpt = document.createElement("option");
+                        noneOpt.value = ""; noneOpt.textContent = none;
+                        sel.appendChild(noneOpt);
+                        for (const it of items) {
+                            const o = document.createElement("option");
+                            o.value = it.id; o.textContent = it.name;
+                            o.selected = it.id === (current ?? "");
+                            sel.appendChild(o);
+                        }
+                        sel.addEventListener("change", () => set(sel.value || undefined));
+                        line.appendChild(lbl);
+                        line.appendChild(sel);
+                        row.appendChild(line);
+                    };
+
+                    mkPick("Face seq:",
+                        "Play a saved expression sequence when this button fires. Used instead of the single Face above.",
+                        "- no sequence -",
+                        getExpressionSequences().map(x => ({ id: x.id, name: x.name })),
+                        btn.exprSequenceId,
+                        (v) => { btns[i].exprSequenceId = v; });
+
+                    mkPick("Pose combo:",
+                        "Run a saved pose combo when this button fires. Used instead of the single Pose above.",
+                        "- no combo -",
+                        getPoseCombos().map(x => ({ id: x.id, name: x.name })),
+                        btn.poseComboId,
+                        (v) => { btns[i].poseComboId = v; });
                 }
 
                 slotList.appendChild(row);
