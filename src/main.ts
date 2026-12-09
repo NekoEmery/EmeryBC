@@ -32,7 +32,7 @@ import { isAchievementUser, hasCompletedEverything, hasCompletedCore, completion
 
 const MOD_NAME = "EBC";
 const MOD_VERSION = "9.2.0";
-const SAL_VERSION  = 363;   // internal sub-version - shown when Emery Versioning is ON
+const SAL_VERSION  = 364;   // internal sub-version - shown when Emery Versioning is ON
 const IS_DEV_BUILD = true; // true on dev branch, false on master
 
 let noticeShown = false;
