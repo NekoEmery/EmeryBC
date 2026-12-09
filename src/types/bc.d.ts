@@ -33,6 +33,7 @@ interface Item {
 interface Character {
     MemberNumber: number;
     Name: string;
+    Nickname?: string;
     Appearance: Item[];
     ExtensionSettings: Record<string, unknown>;
     OnlineSettings?: Record<string, unknown>;
@@ -120,6 +121,17 @@ declare function ElementCreateInput(
 declare function ElementRemove(id: string): void;
 declare function ElementValue(id: string): string;
 declare function ElementPosition(id: string, x: number, y: number, width: number, height?: number): void;
+
+// BC functions EBC hooks or calls by name. Declared loosely on purpose: EBC
+// only needs them to exist, and typing their exact arguments here would be a
+// second copy of BC to keep in step.
+declare function ChatRoomMenuDraw(): void;
+declare function ChatRoomSendWhisper(target: number, msg: string): void;
+declare function ChatRoomKeyDown(...args: unknown[]): unknown;
+declare function ChatRoomMessage(...args: unknown[]): unknown;
+declare function ChatRoomSendChat(...args: unknown[]): unknown;
+declare function ChatRoomRun(...args: unknown[]): unknown;
+declare function ChatRoomClick(...args: unknown[]): unknown;
 
 declare const bcModSDK: {
     registerMod(

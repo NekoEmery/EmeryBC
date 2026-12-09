@@ -32,7 +32,7 @@ import { isAchievementUser, hasCompletedEverything, hasCompletedCore, completion
 
 const MOD_NAME = "EBC";
 const MOD_VERSION = "9.1.9";
-const SAL_VERSION  = 360;   // internal sub-version - shown when Emery Versioning is ON
+const SAL_VERSION  = 361;   // internal sub-version - shown when Emery Versioning is ON
 const IS_DEV_BUILD = true; // true on dev branch, false on master
 
 let noticeShown = false;
@@ -49,6 +49,12 @@ let lastActivityTime = Date.now();
 const afkBeepCooldown = new Map<number, number>(); // memberNumber → last beep-reply ts
 const AFK_REPLY_COOLDOWN_MS = 30 * 60 * 1000;
 const CHANGELOG: Array<{ version: string; changes: string[] }> = [
+    {
+        version: "9.2.0-dev",
+        changes: [
+            "Internal: the build is free of TypeScript warnings for the first time. There were 47 of them, and 43 came from one helper typed against a hand-written copy of the mod SDK instead of the real one. With a clean baseline, a new mistake shows up on its own instead of hiding among old warnings - which is how a broken /ebc achievements command reached live in 9.1.4. No change to what the addon does: the built code was compared before and after, and only comments differ.",
+        ],
+    },
     {
         version: "9.1.9",
         changes: [
@@ -7884,13 +7890,17 @@ function showRoomLoadNotice(): void {
 }
 
 function tryHookFunction(
-    modAPI: ModSDKModAPI,
+    // The real SDK's type, read off registerMod, rather than the hand-written
+    // copy in bc.d.ts - the two never matched, so every call to this warned.
+    modAPI: ReturnType<typeof bcModSdk.registerMod>,
     funcName: string,
     priority: number,
     hook: (args: unknown[], next: (args: unknown[]) => unknown) => unknown
 ): void {
     try {
-        modAPI.hookFunction(funcName, priority, hook);
+        // The SDK types a hook from the function's name; with a name only known
+        // at run time that resolves to never, so the hook is passed as such.
+        modAPI.hookFunction(funcName, priority, hook as never);
     } catch (error) {
         console.warn(`[${MOD_NAME}] Optional hook "${funcName}" unavailable:`, error);
     }

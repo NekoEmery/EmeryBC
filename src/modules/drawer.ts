@@ -27520,7 +27520,7 @@ This cannot be undone.`,
 
                 // Room character dropdown + Add / Add Temp buttons
                 const getRoomChars = (): Array<{ memberNumber: number; name: string }> => {
-                    const rc = (window as Record<string, unknown>)["ChatRoomCharacter"] as Array<{ MemberNumber?: number; Name?: string; Nickname?: string }> | undefined;
+                    const rc = (window as unknown as Record<string, unknown>)["ChatRoomCharacter"] as Array<{ MemberNumber?: number; Name?: string; Nickname?: string }> | undefined;
                     if (!Array.isArray(rc)) return [];
                     return rc
                         .filter(c => c.MemberNumber != null && c.MemberNumber !== (Player as { MemberNumber?: number }).MemberNumber)
