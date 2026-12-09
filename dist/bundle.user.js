@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         EmeryBC (dev)
 // @namespace    https://github.com/NekoEmery/EmeryBC
-// @version      9.1.9
+// @version      9.2.0
 // @description  EmeryBC addon for Bondage Club — dev channel
 // @author       Emery
 // @downloadURL  https://nekoemery.github.io/EmeryBC/dev/bundle.user.js
@@ -44485,7 +44485,7 @@ This cannot be undone.`, "Cancel", "Delete", () => { clearDataCategory(cat); thi
     var bcModSdk = /*@__PURE__*/getDefaultExportFromCjs(bcmodsdkExports);
 
     const MOD_NAME = "EBC";
-    const MOD_VERSION = "9.1.9";
+    const MOD_VERSION = "9.2.0";
     const SAL_VERSION = 363; // internal sub-version - shown when Emery Versioning is ON
     const IS_DEV_BUILD = true; // true on dev branch, false on master
     let noticeShown = false;
@@ -44501,7 +44501,7 @@ This cannot be undone.`, "Cancel", "Delete", () => { clearDataCategory(cat); thi
     const AFK_REPLY_COOLDOWN_MS = 30 * 60 * 1000;
     const CHANGELOG = [
         {
-            version: "9.2.0-dev",
+            version: "9.2.0",
             changes: [
                 "Fix: room player counts and the HQ live badge keep updating after BC reconnects. Both listened for room-search results on the connection that existed when EBC loaded, attached once and never again - so after BC dropped and replaced the connection they sat on a dead one and went quiet until a reload. It is the same fault that once froze the friends list, in two more places. Both now re-attach whenever the connection changes, and the HQ badge does so even while you stay in a chat room.",
                 "Fix: EBC no longer depends on a BC function that is about to be deleted. It waited for ChatRoomMenuDraw before starting, and BC has since emptied that function and marked it deprecated - so the day BC removes it, EBC would never start for anyone and nothing would say why. It now also starts on ChatRoomRun, the chat room main loop from the same BC file, so it still starts at exactly the same moment as before.",
