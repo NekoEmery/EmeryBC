@@ -32,7 +32,7 @@ import { isAchievementUser, hasCompletedEverything, hasCompletedCore, completion
 
 const MOD_NAME = "EBC";
 const MOD_VERSION = "9.1.9";
-const SAL_VERSION  = 362;   // internal sub-version - shown when Emery Versioning is ON
+const SAL_VERSION  = 363;   // internal sub-version - shown when Emery Versioning is ON
 const IS_DEV_BUILD = true; // true on dev branch, false on master
 
 let noticeShown = false;
@@ -52,6 +52,7 @@ const CHANGELOG: Array<{ version: string; changes: string[] }> = [
     {
         version: "9.2.0-dev",
         changes: [
+            "Fix: room player counts and the HQ live badge keep updating after BC reconnects. Both listened for room-search results on the connection that existed when EBC loaded, attached once and never again - so after BC dropped and replaced the connection they sat on a dead one and went quiet until a reload. It is the same fault that once froze the friends list, in two more places. Both now re-attach whenever the connection changes, and the HQ badge does so even while you stay in a chat room.",
             "Fix: EBC no longer depends on a BC function that is about to be deleted. It waited for ChatRoomMenuDraw before starting, and BC has since emptied that function and marked it deprecated - so the day BC removes it, EBC would never start for anyone and nothing would say why. It now also starts on ChatRoomRun, the chat room main loop from the same BC file, so it still starts at exactly the same moment as before.",
             "Internal: the build is free of TypeScript warnings for the first time. There were 47 of them, and 43 came from one helper typed against a hand-written copy of the mod SDK instead of the real one. With a clean baseline, a new mistake shows up on its own instead of hiding among old warnings - which is how a broken /ebc achievements command reached live in 9.1.4. No change to what the addon does: the built code was compared before and after, and only comments differ.",
         ],
@@ -9064,22 +9065,33 @@ function init(): void {
     // Fallback: ServerSocket.on(). ServerSocket is a top-level var in BC's classic
     // Server.js (window.ServerSocket), but is null until ServerInit() runs on
     // window.load - which fires AFTER EBC's initAddon(). Retry every 2 s until set.
+    //
+    // The listener is the right source, not a hook: BC only passes search results
+    // to a function when they came from its own search screen, while the socket
+    // event carries every search, EBC's own included.
+    //
+    // It used to attach once, to whichever socket existed at load. BC replaces
+    // the socket when it reconnects, so after the first reconnect the listener
+    // sat on a dead connection and room player counts quietly stopped updating -
+    // the same fault that once froze the friends list. Now it re-attaches
+    // whenever the socket changes, exactly as the friends listener does.
+    let searchBoundSocket: unknown = null;
+    const onSearchResult = (list: unknown): void => {
+        try {
+            if (Array.isArray(list)) fireRoomSearchResult(list as Array<Record<string, unknown>>);
+        } catch { /* ignore */ }
+    };
     const attachChatRoomSearchRelay = (): void => {
         try {
             const sock = (window as unknown as Record<string, unknown>).ServerSocket as
                 { on?(e: string, h: (d: unknown) => void): void } | undefined;
-            if (sock?.on) {
-                sock.on("ChatRoomSearchResult", (list: unknown) => {
-                    try {
-                        if (Array.isArray(list)) fireRoomSearchResult(list as Array<Record<string, unknown>>);
-                    } catch { /* ignore */ }
-                });
-            } else {
-                window.setTimeout(attachChatRoomSearchRelay, 2000);
-            }
+            if (!sock?.on || sock === searchBoundSocket) return;
+            searchBoundSocket = sock;
+            sock.on("ChatRoomSearchResult", onSearchResult);
         } catch { /* ignore */ }
     };
-    window.setTimeout(attachChatRoomSearchRelay, 2000);
+    attachChatRoomSearchRelay();
+    setInterval(attachChatRoomSearchRelay, 2000);
 
     // Capture beeps sent via BC's native UI (the /beep command, the friend-list beep
     // button, or the "reply" arrow in the chat room beep preview).  Those calls go

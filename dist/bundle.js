@@ -41671,16 +41671,20 @@ This cannot be undone.`, "Cancel", "Delete", () => { clearDataCategory(cat); thi
                 return;
             const HQ_NAME = "EmeryBC (EBC) HQ";
             let scanSentAt = 0;
-            let listenerReady = false;
+            // The socket the listener is attached to. A plain "attached" flag stayed
+            // true after BC reconnected and replaced the socket, which left the
+            // listener on a dead connection: the HQ badge and room player counts
+            // stopped updating until a reload.
+            let boundSocket = null;
             // Cleared when a result arrives; fires after 15 s if the server never responds
             // (e.g. ServerSend was dropped because the player wasn't logged in yet).
             let noRespTimer = null;
             const ensureListener = () => {
-                if (listenerReady)
-                    return true;
                 const sock = window.ServerSocket;
                 if (!(sock === null || sock === void 0 ? void 0 : sock.on))
                     return false;
+                if (sock === boundSocket)
+                    return true;
                 sock.on("ChatRoomSearchResult", (data) => {
                     var _a;
                     try {
@@ -41727,11 +41731,15 @@ This cannot be undone.`, "Cancel", "Delete", () => { clearDataCategory(cat); thi
                     }
                     catch ( /* ignore */_b) { /* ignore */ }
                 });
-                listenerReady = true;
+                boundSocket = sock;
                 return true;
             };
             const doScan = () => {
                 var _a;
+                // Checked first, whatever screen you are on: the passive listener is
+                // what keeps the badge right while you sit in a room, so it has to be
+                // re-attached after a reconnect even when no scan is sent.
+                const ready = ensureListener();
                 const w = window;
                 // BC's server ignores ChatRoomSearch while the player is inside a chat
                 // room, and while the player is ON the search screen our own query would
@@ -41742,7 +41750,7 @@ This cannot be undone.`, "Cancel", "Delete", () => { clearDataCategory(cat); thi
                 if (screen === "ChatRoom" || screen === "ChatSearch")
                     return;
                 try {
-                    if (!ensureListener())
+                    if (!ready)
                         return;
                     if (noRespTimer !== null) {
                         clearTimeout(noRespTimer);
@@ -44443,7 +44451,7 @@ This cannot be undone.`, "Cancel", "Delete", () => { clearDataCategory(cat); thi
 
     const MOD_NAME = "EBC";
     const MOD_VERSION = "9.1.9";
-    const SAL_VERSION = 362; // internal sub-version - shown when Emery Versioning is ON
+    const SAL_VERSION = 363; // internal sub-version - shown when Emery Versioning is ON
     const IS_DEV_BUILD = true; // true on dev branch, false on master
     let noticeShown = false;
     // Set to true by the beep hook when we want to let the mod chain through
@@ -44460,6 +44468,7 @@ This cannot be undone.`, "Cancel", "Delete", () => { clearDataCategory(cat); thi
         {
             version: "9.2.0-dev",
             changes: [
+                "Fix: room player counts and the HQ live badge keep updating after BC reconnects. Both listened for room-search results on the connection that existed when EBC loaded, attached once and never again - so after BC dropped and replaced the connection they sat on a dead one and went quiet until a reload. It is the same fault that once froze the friends list, in two more places. Both now re-attach whenever the connection changes, and the HQ badge does so even while you stay in a chat room.",
                 "Fix: EBC no longer depends on a BC function that is about to be deleted. It waited for ChatRoomMenuDraw before starting, and BC has since emptied that function and marked it deprecated - so the day BC removes it, EBC would never start for anyone and nothing would say why. It now also starts on ChatRoomRun, the chat room main loop from the same BC file, so it still starts at exactly the same moment as before.",
                 "Internal: the build is free of TypeScript warnings for the first time. There were 47 of them, and 43 came from one helper typed against a hand-written copy of the mod SDK instead of the real one. With a clean baseline, a new mistake shows up on its own instead of hiding among old warnings - which is how a broken /ebc achievements command reached live in 9.1.4. No change to what the addon does: the built code was compared before and after, and only comments differ.",
             ],
@@ -53610,25 +53619,36 @@ This cannot be undone.`, "Cancel", "Delete", () => { clearDataCategory(cat); thi
         // Fallback: ServerSocket.on(). ServerSocket is a top-level var in BC's classic
         // Server.js (window.ServerSocket), but is null until ServerInit() runs on
         // window.load - which fires AFTER EBC's initAddon(). Retry every 2 s until set.
-        const attachChatRoomSearchRelay = () => {
+        //
+        // The listener is the right source, not a hook: BC only passes search results
+        // to a function when they came from its own search screen, while the socket
+        // event carries every search, EBC's own included.
+        //
+        // It used to attach once, to whichever socket existed at load. BC replaces
+        // the socket when it reconnects, so after the first reconnect the listener
+        // sat on a dead connection and room player counts quietly stopped updating -
+        // the same fault that once froze the friends list. Now it re-attaches
+        // whenever the socket changes, exactly as the friends listener does.
+        let searchBoundSocket = null;
+        const onSearchResult = (list) => {
             try {
-                const sock = window.ServerSocket;
-                if (sock === null || sock === void 0 ? void 0 : sock.on) {
-                    sock.on("ChatRoomSearchResult", (list) => {
-                        try {
-                            if (Array.isArray(list))
-                                fireRoomSearchResult(list);
-                        }
-                        catch ( /* ignore */_a) { /* ignore */ }
-                    });
-                }
-                else {
-                    window.setTimeout(attachChatRoomSearchRelay, 2000);
-                }
+                if (Array.isArray(list))
+                    fireRoomSearchResult(list);
             }
             catch ( /* ignore */_a) { /* ignore */ }
         };
-        window.setTimeout(attachChatRoomSearchRelay, 2000);
+        const attachChatRoomSearchRelay = () => {
+            try {
+                const sock = window.ServerSocket;
+                if (!(sock === null || sock === void 0 ? void 0 : sock.on) || sock === searchBoundSocket)
+                    return;
+                searchBoundSocket = sock;
+                sock.on("ChatRoomSearchResult", onSearchResult);
+            }
+            catch ( /* ignore */_a) { /* ignore */ }
+        };
+        attachChatRoomSearchRelay();
+        setInterval(attachChatRoomSearchRelay, 2000);
         // Capture beeps sent via BC's native UI (the /beep command, the friend-list beep
         // button, or the "reply" arrow in the chat room beep preview).  Those calls go
         // through ServerSendBeepMessage(target, msg, options) — EBC never touches them,
