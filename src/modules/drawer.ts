@@ -109,7 +109,7 @@ import {
     removePlayerSpecificItems,
     unlockPlayerSpecificItems,
 } from "./restraints";
-import { getBadgeEnabled, setBadgeEnabled, getShowOthersBadge, setShowOthersBadge, getShowVersionBadge, setShowVersionBadge, getShowSalVersion, setShowSalVersion, getShowOthersVersionBadge, setShowOthersVersionBadge, getActionButtonsVisible, setActionButtonsVisible, getAntiRestraintEnabled, setAntiRestraintEnabled, getAntiRestraintConfirm, setAntiRestraintConfirm, getBeepMuted, setBeepMuted, getSuppressNativeBeep, setSuppressNativeBeep, getUseNativeBeepSound, setUseNativeBeepSound, getOnlineSoundEnabled, setOnlineSoundEnabled, getAfkEnabled, setAfkEnabled, getAfkThreshold, setAfkThreshold, getAfkMessage, setAfkMessage, getOocEnabled, setOocEnabled, getRoomHistoryEnabled, setRoomHistoryEnabled, getRestraintLogEnabled, setRestraintLogEnabled, getPeopleMet, clearPeopleMet, PersonMet, getBadgeStyle, setBadgeStyle, getOthersBadgeStyle, setOthersBadgeStyle, type BadgeStyle, getBadgeScale, setBadgeScale, getTextBadgeScale, setTextBadgeScale, getCatBadgeScale, setCatBadgeScale, getBadgeBgOpacity, setBadgeBgOpacity, getBadgeTextOpacity, setBadgeTextOpacity, getBadgeOffsetX, setBadgeOffsetX, getBadgeOffsetY, setBadgeOffsetY, getBadgeDragMode, setBadgeDragMode, getBadgeDragStyleTarget, setBadgeDragStyleTarget, resetBadgePosition, resetCatBadgePosition, getVersionTextOffsetX, setVersionTextOffsetX, getVersionTextOffsetY, setVersionTextOffsetY, resetVersionTextPosition, isSpecialFriend, addSpecialFriend, removeSpecialFriend, isBeepMemberMuted, toggleMutedBeepMember, getQuickReplies, saveQuickReplies, getAntiRestraintAnnounce, setAntiRestraintAnnounce, getDomSetAnnounce, setDomSetAnnounce, getEscapeEmoteText, setEscapeEmoteText, getLianChatCompat, setLianChatCompat, getToastSticky, setToastSticky, getToastDurationSec, setToastDurationSec, getUsersLayout, setUsersLayout, getQuickActionsInButtons, setQuickActionsInButtons, getBeepVolume, setBeepVolume, EBC_DATA_CATEGORIES, type DataCategory, exportDataCategories, exportAllData, importDataBackup, getDataCategorySize, clearDataCategory, getDataCategoryLocation, setDataCategoryLocation, getDataCategoryDeviceSize, DEVICE_SUGGESTED, getTopBarButton, setTopBarButton, getAntiRestraintAllowList, toggleAntiRestraintAllowed, getInboxShowAll, setInboxShowAll } from "./settings";
+import { getBadgeEnabled, setBadgeEnabled, getShowOthersBadge, setShowOthersBadge, getShowVersionBadge, setShowVersionBadge, getShowSalVersion, setShowSalVersion, getShowOthersVersionBadge, setShowOthersVersionBadge, getActionButtonsVisible, setActionButtonsVisible, getAntiRestraintEnabled, setAntiRestraintEnabled, getAntiRestraintConfirm, setAntiRestraintConfirm, getBeepMuted, setBeepMuted, getSuppressNativeBeep, setSuppressNativeBeep, getUseNativeBeepSound, setUseNativeBeepSound, getOnlineSoundEnabled, setOnlineSoundEnabled, getAfkEnabled, setAfkEnabled, getAfkThreshold, setAfkThreshold, getAfkMessage, setAfkMessage, getOocEnabled, setOocEnabled, getRoomHistoryEnabled, setRoomHistoryEnabled, getRestraintLogEnabled, setRestraintLogEnabled, getPeopleMet, clearPeopleMet, PersonMet, getBadgeStyle, setBadgeStyle, getOthersBadgeStyle, setOthersBadgeStyle, type BadgeStyle, getBadgeScale, setBadgeScale, getTextBadgeScale, setTextBadgeScale, getCatBadgeScale, setCatBadgeScale, getBadgeBgOpacity, setBadgeBgOpacity, getBadgeTextOpacity, setBadgeTextOpacity, getBadgeOffsetX, setBadgeOffsetX, getBadgeOffsetY, setBadgeOffsetY, getBadgeDragMode, setBadgeDragMode, getBadgeDragStyleTarget, setBadgeDragStyleTarget, resetBadgePosition, resetCatBadgePosition, getVersionTextOffsetX, setVersionTextOffsetX, getVersionTextOffsetY, setVersionTextOffsetY, resetVersionTextPosition, isSpecialFriend, addSpecialFriend, removeSpecialFriend, isBeepMemberMuted, toggleMutedBeepMember, getQuickReplies, saveQuickReplies, getAntiRestraintAnnounce, setAntiRestraintAnnounce, getDomSetAnnounce, setDomSetAnnounce, getEscapeEmoteText, setEscapeEmoteText, getLianChatCompat, setLianChatCompat, getToastSticky, setToastSticky, getToastDurationSec, setToastDurationSec, getUsersLayout, setUsersLayout, getQuickActionsInButtons, setQuickActionsInButtons, getBeepVolume, setBeepVolume, EBC_DATA_CATEGORIES, type DataCategory, exportDataCategories, exportAllData, importDataBackup, getDataCategorySize, clearDataCategory, getDataCategoryLocation, setDataCategoryLocation, getDataCategoryDeviceSize, DEVICE_SUGGESTED, getTopBarButton, setTopBarButton, getAntiRestraintAllowList, toggleAntiRestraintAllowed, getInboxShowAll, setInboxShowAll, getBeepShareRoom, setBeepShareRoom } from "./settings";
 import { snapshotPlayerRestraints } from "./antiRestraint";
 import { getCurrentVisit, getVisitedHistory, clearRoomHistory, detectNewJoins } from "./roomHistory";
 import { getRestraintLog, clearRestraintLog } from "./restraintLog";
@@ -7695,8 +7695,6 @@ export class EBCDrawer {
     private renderSettingsTab(): void {
         this.renderDev(true);
     }
-
-    /** Show or hide each pinned strip based on the active tab and the stored filter. */
 
     /**
      * Apply the stored panel opacity to the .ebc-panel element.
@@ -15623,6 +15621,26 @@ This cannot be undone.`,
             }
         });
 
+        // Whether this beep tells them where you are. Shown here rather than
+        // buried in settings, because it is a decision about each message you
+        // send - and it used to happen on every one without saying so.
+        const roomBtn = document.createElement("button");
+        roomBtn.className = "ebc-beep-win-hbtn";
+        const paintRoomBtn = (): void => {
+            const on = getBeepShareRoom();
+            roomBtn.textContent = on ? "📍" : "🚫";
+            roomBtn.style.opacity = on ? "" : "0.75";
+            roomBtn.title = on
+                ? "Your room is sent with your beeps, so they can join you. Click to stop sending it."
+                : "Your room is NOT sent with your beeps. Click to send it again.";
+        };
+        paintRoomBtn();
+        roomBtn.addEventListener("click", (ev) => {
+            ev.stopPropagation();
+            setBeepShareRoom(!getBeepShareRoom());
+            paintRoomBtn();
+        });
+
         const sendBtn = document.createElement("button");
         sendBtn.className = "ebc-beep-win-send";
         sendBtn.textContent = "Send";
@@ -15654,6 +15672,7 @@ This cannot be undone.`,
         footer.appendChild(qrToggle);
         footer.appendChild(input);
         footer.appendChild(charCounter);
+        footer.appendChild(roomBtn);
         footer.appendChild(emojiBtn);
         footer.appendChild(sendBtn);
         footer.appendChild(emojiPicker); // absolute-positioned, does not affect flex flow
@@ -19890,6 +19909,48 @@ This cannot be undone.`,
         if (!body) return;
         while (body.firstChild) body.removeChild(body.firstChild);
 
+        // Text size, first thing on SETTINGS.
+        //
+        // The slider already existed, three levels down: SETTINGS, the Drawer
+        // pill, then Drawer Preferences. Someone searched the whole panel for a
+        // way to make the text bigger and found only the name-tag sizes. Small
+        // text is the reason you cannot find small settings, so this one sits
+        // above everything else, with buttons big enough to hit.
+        if (grouped) {
+            const row = document.createElement("div");
+            row.className = "ebc-opt-row";
+            row.style.marginBottom = "8px";
+            const lbl = document.createElement("span");
+            lbl.className = "ebc-opt-label";
+            lbl.textContent = "Text size";
+            const val = document.createElement("span");
+            val.className = "ebc-opt-label";
+            val.style.cssText = "flex:0 0 auto;min-width:44px;text-align:center;font-variant-numeric:tabular-nums;";
+            const paint = (): void => { val.textContent = Math.round(loadPanelZoom() * 100) + "%"; };
+            const step = (delta: number): void => {
+                const v = Math.max(0.7, Math.min(2.5, Math.round((loadPanelZoom() + delta) * 10) / 10));
+                savePanelZoom(v);
+                this.applyPanelZoom(v);
+                paint();
+            };
+            const smaller = document.createElement("button");
+            smaller.className = "ebc-opt-btn";
+            smaller.textContent = "A-";
+            smaller.title = "Smaller text";
+            smaller.addEventListener("click", () => step(-0.1));
+            const bigger = document.createElement("button");
+            bigger.className = "ebc-opt-btn";
+            bigger.textContent = "A+";
+            bigger.title = "Bigger text";
+            bigger.addEventListener("click", () => step(0.1));
+            paint();
+            row.appendChild(lbl);
+            row.appendChild(smaller);
+            row.appendChild(val);
+            row.appendChild(bigger);
+            body.appendChild(row);
+        }
+
         const devTabs = getUsersLayout() === "tabs";
         const devSections: Array<{ label: string; el: HTMLElement }> = [];
 
@@ -22917,6 +22978,58 @@ This cannot be undone.`,
                     poseRow.appendChild(bodySel);
                     poseRow.appendChild(armSel);
                     row.appendChild(poseRow);
+                }
+
+                // -- Sequence / combo rows --
+                // Only shown when there is something to pick, like the Face row.
+                {
+                    const SEL_CSS2 = "font-family:'Trebuchet MS',serif;font-size:11px;background:#1b0d17;border:1px solid #3a1928;border-radius:3px;color:#e8c8e8;padding:1px 4px;outline:none;flex:1;min-width:0;";
+                    const LBL_CSS2 = "font-family:'Trebuchet MS',serif;font-size:11px;color:#cf6f98;flex-shrink:0;font-weight:bold;";
+
+                    const mkPick = (
+                        label: string, hint: string, none: string,
+                        items: Array<{ id: string; name: string }>,
+                        current: string | undefined,
+                        set: (v: string | undefined) => void,
+                    ): void => {
+                        if (items.length === 0) return;
+                        const line = document.createElement("div");
+                        line.style.cssText = "display:flex;gap:4px;align-items:center;padding:2px 0;";
+                        const lbl = document.createElement("span");
+                        lbl.style.cssText = LBL_CSS2;
+                        lbl.textContent = label;
+                        lbl.title = hint;
+                        const sel = document.createElement("select");
+                        sel.style.cssText = SEL_CSS2;
+                        sel.title = hint;
+                        const noneOpt = document.createElement("option");
+                        noneOpt.value = ""; noneOpt.textContent = none;
+                        sel.appendChild(noneOpt);
+                        for (const it of items) {
+                            const o = document.createElement("option");
+                            o.value = it.id; o.textContent = it.name;
+                            o.selected = it.id === (current ?? "");
+                            sel.appendChild(o);
+                        }
+                        sel.addEventListener("change", () => set(sel.value || undefined));
+                        line.appendChild(lbl);
+                        line.appendChild(sel);
+                        row.appendChild(line);
+                    };
+
+                    mkPick("Face seq:",
+                        "Play a saved expression sequence when this button fires. Used instead of the single Face above.",
+                        "- no sequence -",
+                        getExpressionSequences().map(x => ({ id: x.id, name: x.name })),
+                        btn.exprSequenceId,
+                        (v) => { btns[i].exprSequenceId = v; });
+
+                    mkPick("Pose combo:",
+                        "Run a saved pose combo when this button fires. Used instead of the single Pose above.",
+                        "- no combo -",
+                        getPoseCombos().map(x => ({ id: x.id, name: x.name })),
+                        btn.poseComboId,
+                        (v) => { btns[i].poseComboId = v; });
                 }
 
                 slotList.appendChild(row);

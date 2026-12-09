@@ -248,12 +248,16 @@ export function applyPosesSequential(poses: string[], stepDelayMs = 420): void {
 
     // Build a concrete pose-state snapshot for each step.
     let bodyPose: string | null = null;
+    // null = untouched, "" = explicitly Relaxed, anything else = that arm pose.
+    // Relaxed has to stay distinct from untouched: applyPoses only puts the
+    // arms back at the sides when it is handed "", so turning Relaxed into
+    // "no arm pose" left the previous arm pose in place.
     let armPose:  string | null = null;
     const steps: string[][] = [];
 
     for (const p of safeList) {
         if (p === "") {
-            armPose = null;            // Relaxed: clear arm slot
+            armPose = "";              // Relaxed
         } else if (ARM_POSES.includes(p)) {
             armPose = p;               // replace arm pose
         } else {

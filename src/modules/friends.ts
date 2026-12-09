@@ -5,6 +5,7 @@
 import { getSettings, syncSettings } from "./bcUtils";
 import { sendBeepViaBC } from "./bcSpeech";
 import { getSharedRoom } from "./privateRooms";
+import { getBeepShareRoom } from "./settings";
 
 /**
  * Some BC mods (WCE, FBC, etc.) append metadata to beep messages in two forms:
@@ -1000,7 +1001,7 @@ export function sendBeep(memberNumber: number, message: string): void {
 
     let delivered = true;
     try {
-        delivered = sendBeepViaBC(memberNumber, message, true);
+        delivered = sendBeepViaBC(memberNumber, message, getBeepShareRoom());
     } catch { /* ignore */ }
 
     const ts = Date.now();

@@ -32,7 +32,7 @@ import { isAchievementUser, hasCompletedEverything, completionPercent, achieveme
 
 const MOD_NAME = "EBC";
 const MOD_VERSION = "9.1.8";
-const SAL_VERSION  = 357;   // internal sub-version - shown when Emery Versioning is ON
+const SAL_VERSION  = 358;   // internal sub-version - shown when Emery Versioning is ON
 const IS_DEV_BUILD = true; // true on dev branch, false on master
 
 let noticeShown = false;
@@ -52,6 +52,12 @@ const CHANGELOG: Array<{ version: string; changes: string[] }> = [
     {
         version: "9.1.9-dev",
         changes: [
+            "Fix (report 113): you can choose whether your beeps tell people where you are. Every message typed in the EBC messenger carried your current room so the other person got a join button - deliberate, but never a choice, and nothing said it was happening. There is now a pin button beside the emoji button in the message window: the pin means your room is sent, the crossed circle means it is not. On by default so nobody loses the join button.",
+            "Fix (report 111, Greeny): a quick button set to Relaxed arms now actually puts the arms back down. BC sets poses per category, and the button removed the old arm pose from its list without saying 'relax' - so setting only the knees left the arms exactly where they were. Relaxed is now passed through as Relaxed, which is what makes EBC set the arms-at-sides pose. Pose combos and sequences had the same flaw and are fixed too.",
+            "New (report 107, Julia): whatever a protected item covers is protected with it. A vibrator under an owner-locked chastity belt could still be removed, which defeats the belt. Anything blocked by an item with an owner, lover, family or best-friend lock is now left alone by Release All Restraints, the restraint picker and the safeword.",
+            "Fix: BCTweaks best-friend padlocks are protected from Release All Restraints and the restraint picker as well as the safeword. 9.1.8 only taught the safeword about them, because the two kept separate lists of protected locks; they now share one.",
+            "New (report 106): quick buttons can play a saved expression sequence or run a saved pose combo, picked under 'Face seq' and 'Pose combo' in the button editor. Either one replaces the single face or pose on that button, so two things are never fighting over your face or pose at once. A combo run from a button skips the combo's own announcement, since the button already says what it does.",
+            "Changed (report 110): text size is the first thing on the SETTINGS tab, with A- and A+ buttons. The slider already existed but sat three levels down under SETTINGS, Drawer and Drawer Preferences, and someone searched the whole panel without finding it - small text is exactly what makes small settings hard to find.",
             "Fix: collapsible section headings set their own colour and casing instead of relying only on the shared style. 'Expression Sequences' still rendered dark and in mixed case while 'EXPRESSIONS' - built by the same helper one call later, with the same class - rendered correctly. The stylesheet is well formed, the rule is in the bundle, and nothing else touches that class, so rather than guess at the cause a fourth time the two properties that were visibly wrong are now stated on the element itself. Size and padding are deliberately left to the stylesheet so they still scale up in touch mode.",
         ],
     },

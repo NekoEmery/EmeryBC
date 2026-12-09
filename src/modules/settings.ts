@@ -333,6 +333,21 @@ export function setTopBarButton(value: boolean): void {
     } catch { /* ignore */ }
 }
 
+// -- Share your room in beeps ------------------------------------------------
+// Every beep typed in the EBC messenger used to carry the room you were in, so
+// the other person got a "join" button. That was deliberate, but it was never a
+// choice: nothing said it was happening and nothing could turn it off. On by
+// default so nobody loses the join button; the toggle sits in the message window
+// itself, where it can actually be seen.
+
+export function getBeepShareRoom(): boolean {
+    try { return getSettings()?.beepShareRoom !== false; } catch { return true; }
+}
+
+export function setBeepShareRoom(value: boolean): void {
+    try { getSettings().beepShareRoom = value; syncSettings(); } catch { /* ignore */ }
+}
+
 // -- Full message inbox -------------------------------------------------------
 // MISSED MESSAGES only lists conversations with something unread, and vanishes
 // once everything is read - so there is no way to reach an older conversation

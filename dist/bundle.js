@@ -3599,6 +3599,28 @@
         }
         catch ( /* ignore */_a) { /* ignore */ }
     }
+    // -- Share your room in beeps ------------------------------------------------
+    // Every beep typed in the EBC messenger used to carry the room you were in, so
+    // the other person got a "join" button. That was deliberate, but it was never a
+    // choice: nothing said it was happening and nothing could turn it off. On by
+    // default so nobody loses the join button; the toggle sits in the message window
+    // itself, where it can actually be seen.
+    function getBeepShareRoom() {
+        var _a;
+        try {
+            return ((_a = getSettings()) === null || _a === void 0 ? void 0 : _a.beepShareRoom) !== false;
+        }
+        catch (_b) {
+            return true;
+        }
+    }
+    function setBeepShareRoom(value) {
+        try {
+            getSettings().beepShareRoom = value;
+            syncSettings();
+        }
+        catch ( /* ignore */_a) { /* ignore */ }
+    }
     // -- Full message inbox -------------------------------------------------------
     // MISSED MESSAGES only lists conversations with something unread, and vanishes
     // once everything is read - so there is no way to reach an older conversation
@@ -5028,11 +5050,15 @@
         }
         // Build a concrete pose-state snapshot for each step.
         let bodyPose = null;
+        // null = untouched, "" = explicitly Relaxed, anything else = that arm pose.
+        // Relaxed has to stay distinct from untouched: applyPoses only puts the
+        // arms back at the sides when it is handed "", so turning Relaxed into
+        // "no arm pose" left the previous arm pose in place.
         let armPose = null;
         const steps = [];
         for (const p of safeList) {
             if (p === "") {
-                armPose = null; // Relaxed: clear arm slot
+                armPose = ""; // Relaxed
             }
             else if (ARM_POSES.includes(p)) {
                 armPose = p; // replace arm pose
@@ -6937,7 +6963,7 @@
             _hideTooltip();
     }
     function handleActionButtonClick() {
-        var _a, _b, _c, _d, _e, _f, _g, _h, _j, _k, _l;
+        var _a, _b, _c, _d, _e, _f, _g, _h, _j, _k, _l, _m, _o;
         // Same resolved position the frame was drawn at - see effectiveSidebarX.
         const sbX = effectiveSidebarX();
         if (CurrentScreen !== "ChatRoom")
@@ -6954,7 +6980,7 @@
             try {
                 localStorage.setItem(SIDEBAR_COLLAPSE_LS, sidebarCollapsed ? "1" : "0");
             }
-            catch ( /* ignore */_m) { /* ignore */ }
+            catch ( /* ignore */_q) { /* ignore */ }
             return true;
         }
         if (sidebarCollapsed)
@@ -7006,13 +7032,38 @@
                 const animOk = triggerLabelAnimation(btn.label);
                 if (animOk)
                     sendAction(btn.emote, (_f = btn.style) !== null && _f !== void 0 ? _f : "action", btn.includeNameInAnnounce !== false);
-                if (btn.exprPresetId)
+                // A sequence or a combo replaces the single face or pose. Running both
+                // would have two things writing the face or the pose at the same time,
+                // and whichever finished last would win.
+                const seq = btn.exprSequenceId
+                    ? getExpressionSequences().find(x => x.id === btn.exprSequenceId)
+                    : undefined;
+                const combo = btn.poseComboId
+                    ? getPoseCombos().find(x => x.id === btn.poseComboId)
+                    : undefined;
+                if (seq) {
+                    try {
+                        playExpressionSequence(seq);
+                    }
+                    catch ( /* ignore */_r) { /* ignore */ }
+                }
+                else if (btn.exprPresetId) {
                     applyExprPresetWithRevert(btn.exprPresetId, (_g = btn.exprDurationMs) !== null && _g !== void 0 ? _g : 0);
-                if (btn.bodyPoseKey !== undefined || btn.armPoseKey !== undefined) {
+                }
+                if (combo) {
+                    // The combo's poses only - not applyCombo, which also posts the
+                    // combo's own announcement. The button already says what it does,
+                    // and saying it twice is noise in the room.
+                    try {
+                        applyPosesSequential((_h = combo.poses) !== null && _h !== void 0 ? _h : [], (_j = combo.stepDelayMs) !== null && _j !== void 0 ? _j : 420);
+                    }
+                    catch ( /* ignore */_s) { /* ignore */ }
+                }
+                else if (btn.bodyPoseKey !== undefined || btn.armPoseKey !== undefined) {
                     try {
                         const live = getCurrentPoses();
-                        const armKeys = (_j = (_h = KNOWN_POSES.find(g => g.group === "Arms")) === null || _h === void 0 ? void 0 : _h.poses.map(p => p.key).filter(Boolean)) !== null && _j !== void 0 ? _j : [];
-                        const bodyKeys = (_l = (_k = KNOWN_POSES.find(g => g.group === "Body")) === null || _k === void 0 ? void 0 : _k.poses.map(p => p.key).filter(Boolean)) !== null && _l !== void 0 ? _l : [];
+                        const armKeys = (_l = (_k = KNOWN_POSES.find(g => g.group === "Arms")) === null || _k === void 0 ? void 0 : _k.poses.map(p => p.key).filter(Boolean)) !== null && _l !== void 0 ? _l : [];
+                        const bodyKeys = (_o = (_m = KNOWN_POSES.find(g => g.group === "Body")) === null || _m === void 0 ? void 0 : _m.poses.map(p => p.key).filter(Boolean)) !== null && _o !== void 0 ? _o : [];
                         let result = [...live];
                         if (btn.bodyPoseKey !== undefined) {
                             result = result.filter(p => !bodyKeys.includes(p));
@@ -7021,12 +7072,17 @@
                         }
                         if (btn.armPoseKey !== undefined) {
                             result = result.filter(p => !armKeys.includes(p));
-                            if (btn.armPoseKey)
-                                result.push(btn.armPoseKey);
+                            // "" is Relaxed, and it has to reach applyPoses as "" -
+                            // that is the only thing that sends it down the path that
+                            // actually puts the arms back at the sides. Dropping the
+                            // arm pose from the list was not enough: BC sets poses per
+                            // category, so setting only the knees left the arms where
+                            // they were.
+                            result.push(btn.armPoseKey);
                         }
                         applyPoses(result);
                     }
-                    catch ( /* ignore */_o) { /* ignore */ }
+                    catch ( /* ignore */_t) { /* ignore */ }
                 }
                 return true;
             }
@@ -7047,6 +7103,75 @@
         if (mx >= sbX && mx <= sbX + width && my >= gripTop && my <= bottom)
             return true;
         return false;
+    }
+
+    // What counts as untouchable, shared by everything that removes or unlocks.
+    //
+    // The safeword and the release/unlock tools each kept their own idea of a
+    // protected item. That is how BCTweaks best-friend padlocks came to be protected
+    // from the safeword but still stripped by "Release All Restraints": the fix went
+    // into one list and not the other. Anything both of them need lives here now.
+    /**
+     * BCTweaks best-friend locks, which are not their own asset.
+     *
+     * BCTweaks reuses HighSecurityPadlock and marks its own locks by Property.Name,
+     * so by asset alone a best-friend lock looks like any other high-security one.
+     * These are the two names it sets, read from the addon's own source.
+     */
+    const BCT_BEST_FRIEND_LOCKS = new Set([
+        "Best Friend Padlock",
+        "Best Friend Timer Padlock",
+    ]);
+    function isBestFriendLock(item) {
+        try {
+            const prop = item.Property;
+            return !!(prop === null || prop === void 0 ? void 0 : prop.LockedBy) && typeof prop.Name === "string" && BCT_BEST_FRIEND_LOCKS.has(prop.Name);
+        }
+        catch (_a) {
+            return false;
+        }
+    }
+    /** The appearance groups an item stops anyone reaching while it is worn. */
+    function groupsBlockedBy(item) {
+        var _a;
+        const out = [];
+        try {
+            const fromAsset = item.Asset.Block;
+            const fromState = (_a = item.Property) === null || _a === void 0 ? void 0 : _a.Block;
+            for (const list of [fromAsset, fromState]) {
+                if (Array.isArray(list))
+                    for (const g of list)
+                        if (typeof g === "string")
+                            out.push(g);
+            }
+        }
+        catch ( /* ignore */_b) { /* ignore */ }
+        return out;
+    }
+    /**
+     * Slots that are out of reach because something protected sits over them.
+     *
+     * A vibrator under an owner-locked chastity belt could still be removed, which
+     * makes no sense: the belt is there precisely so nobody can get at it. Whatever
+     * a protected item blocks inherits its protection.
+     *
+     * Takes the caller's own idea of "protected" so the safeword and the release
+     * tools can keep their separate rules about exclusive padlocks while sharing
+     * this part.
+     */
+    function coveredGroups(isProtected) {
+        var _a;
+        const covered = new Set();
+        try {
+            for (const item of (_a = Player.Appearance) !== null && _a !== void 0 ? _a : []) {
+                if (!isProtected(item))
+                    continue;
+                for (const g of groupsBlockedBy(item))
+                    covered.add(g);
+            }
+        }
+        catch ( /* ignore */_b) { /* ignore */ }
+        return covered;
     }
 
     // Shared restraint/lock removal logic used by both /ebc commands and the drawer.
@@ -7074,7 +7199,23 @@
         if (!lock)
             return false;
         return lock.includes("owner") || lock.includes("lover") || lock.includes("family")
-            || (lock.includes("exclusive") && isDogsActive());
+            || (lock.includes("exclusive") && isDogsActive())
+            // BCTweaks best-friend locks. These were protected from the safeword in
+            // 9.1.8 but not from here, because the two kept separate lists.
+            || isBestFriendLock(item);
+    }
+    /**
+     * Protected by its own lock, or out of reach under something that is.
+     *
+     * Everything in this file that removes or unlocks goes through this, so a
+     * vibrator under an owner-locked chastity belt is left alone along with the
+     * belt rather than being taken out from underneath it.
+     */
+    function isProtectedItem(item, covered) {
+        if (isProtectedLock(item))
+            return true;
+        const c = covered !== null && covered !== void 0 ? covered : coveredGroups(isProtectedLock);
+        return c.has(item.Asset.Group.Name);
     }
     /**
      * Names the locks that were actually skipped.
@@ -7147,8 +7288,9 @@
         // Only respect ownership locks — NOT the outfit whitelist.
         // The whitelist protects slots from outfit AUTO-CHANGES; it should not block
         // an explicit "release all restraints" command.
-        const toRemove = Player.Appearance.filter(item => RESTRAINT_GROUPS.has(item.Asset.Group.Name) && !isProtectedLock(item));
-        const skipped = Player.Appearance.filter(item => RESTRAINT_GROUPS.has(item.Asset.Group.Name) && isProtectedLock(item));
+        const covered = coveredGroups(isProtectedLock);
+        const toRemove = Player.Appearance.filter(item => RESTRAINT_GROUPS.has(item.Asset.Group.Name) && !isProtectedItem(item, covered));
+        const skipped = Player.Appearance.filter(item => RESTRAINT_GROUPS.has(item.Asset.Group.Name) && isProtectedItem(item, covered));
         if (toRemove.length === 0) {
             const note = describeProtected(skipped);
             localNotice(skipped.length > 0
@@ -7172,20 +7314,21 @@
     // Respects ownership locks but not the outfit whitelist (whitelist = auto-change only).
     function getPlayerRestraints() {
         return Player.Appearance
-            .filter(item => RESTRAINT_GROUPS.has(item.Asset.Group.Name) && !isProtectedLock(item))
+            .filter(item => RESTRAINT_GROUPS.has(item.Asset.Group.Name) && !isProtectedItem(item))
             .map(item => ({ group: item.Asset.Group.Name, name: item.Asset.Name }));
     }
     // Returns locked (non-protected) items currently worn by the player.
     function getPlayerLockedItems() {
         return Player.Appearance
-            .filter(item => { var _a; return !!((_a = item.Property) === null || _a === void 0 ? void 0 : _a.LockedBy) && !isProtectedLock(item); })
+            .filter(item => { var _a; return !!((_a = item.Property) === null || _a === void 0 ? void 0 : _a.LockedBy) && !isProtectedItem(item); })
             .map(item => ({ group: item.Asset.Group.Name, name: item.Asset.Name }));
     }
     // Removes specific items by group name from the player. Returns count removed.
     function removePlayerSpecificItems(groups) {
         const groupSet = new Set(groups);
+        const covered = coveredGroups(isProtectedLock);
         const before = Player.Appearance.length;
-        Player.Appearance = Player.Appearance.filter(item => !groupSet.has(item.Asset.Group.Name));
+        Player.Appearance = Player.Appearance.filter(item => !groupSet.has(item.Asset.Group.Name) || isProtectedItem(item, covered));
         const count = before - Player.Appearance.length;
         if (count > 0) {
             try {
@@ -8730,7 +8873,7 @@
         }
         let delivered = true;
         try {
-            delivered = sendBeepViaBC(memberNumber, message, true);
+            delivered = sendBeepViaBC(memberNumber, message, getBeepShareRoom());
         }
         catch ( /* ignore */_d) { /* ignore */ }
         const ts = Date.now();
@@ -10364,18 +10507,6 @@
         "LoversTimerPadlock",
         "FamilyPadlock",
     ]);
-    /**
-     * BCTweaks best-friend locks, which are not their own asset.
-     *
-     * BCTweaks reuses HighSecurityPadlock and tells its own locks apart by
-     * Property.Name, so by asset alone a best-friend lock is indistinguishable
-     * from any other high-security one - and the safeword stripped it with them.
-     * These are the two names it sets, read from the addon's own source.
-     */
-    const BCT_BEST_FRIEND_LOCKS = new Set([
-        "Best Friend Padlock",
-        "Best Friend Timer Padlock",
-    ]);
     function isProtectedLocked(item) {
         try {
             const prop = item.Property;
@@ -10383,17 +10514,19 @@
                 return false;
             if (PROTECTED_LOCK_NAMES.has(prop.LockedBy))
                 return true;
-            return typeof prop.Name === "string" && BCT_BEST_FRIEND_LOCKS.has(prop.Name);
+            return isBestFriendLock(item);
         }
         catch (_a) {
             return false;
         }
     }
     function releaseBindingRestraints() {
+        const covered = coveredGroups(isProtectedLocked);
         const removeGroups = new Set(Player.Appearance
             .filter((i) => RESTRAINT_GROUPS.has(i.Asset.Group.Name) &&
             !NECK_GROUPS.has(i.Asset.Group.Name) &&
-            !isProtectedLocked(i))
+            !isProtectedLocked(i) &&
+            !covered.has(i.Asset.Group.Name))
             .map((i) => i.Asset.Group.Name));
         if (removeGroups.size === 0)
             return;
@@ -10419,13 +10552,15 @@
         checkGraceExpiry();
         if (!isGraceActive())
             return;
+        const covered = coveredGroups(isProtectedLocked);
         // Only strip groups added AFTER grace started (graceStartGroups = snapshot at trigger time).
         // This fixes the bug where Grace=ON without Release=ON still removed existing restraints.
         const removeGroups = new Set(Player.Appearance
             .filter((i) => RESTRAINT_GROUPS.has(i.Asset.Group.Name) &&
             !NECK_GROUPS.has(i.Asset.Group.Name) &&
             !graceStartGroups.has(i.Asset.Group.Name) &&
-            !isProtectedLocked(i))
+            !isProtectedLocked(i) &&
+            !covered.has(i.Asset.Group.Name))
             .map((i) => i.Asset.Group.Name));
         if (removeGroups.size === 0)
             return;
@@ -19660,7 +19795,6 @@
         renderSettingsTab() {
             this.renderDev(true);
         }
-        /** Show or hide each pinned strip based on the active tab and the stored filter. */
         /**
          * Apply the stored panel opacity to the .ebc-panel element.
          * At opacity 1 the panel is fully opaque (no backdrop blur).
@@ -27440,6 +27574,25 @@ This cannot be undone.`, "Cancel", "Delete", () => { clearDataCategory(cat); thi
                     document.addEventListener("click", onOutside, true);
                 }
             });
+            // Whether this beep tells them where you are. Shown here rather than
+            // buried in settings, because it is a decision about each message you
+            // send - and it used to happen on every one without saying so.
+            const roomBtn = document.createElement("button");
+            roomBtn.className = "ebc-beep-win-hbtn";
+            const paintRoomBtn = () => {
+                const on = getBeepShareRoom();
+                roomBtn.textContent = on ? "📍" : "🚫";
+                roomBtn.style.opacity = on ? "" : "0.75";
+                roomBtn.title = on
+                    ? "Your room is sent with your beeps, so they can join you. Click to stop sending it."
+                    : "Your room is NOT sent with your beeps. Click to send it again.";
+            };
+            paintRoomBtn();
+            roomBtn.addEventListener("click", (ev) => {
+                ev.stopPropagation();
+                setBeepShareRoom(!getBeepShareRoom());
+                paintRoomBtn();
+            });
             const sendBtn = document.createElement("button");
             sendBtn.className = "ebc-beep-win-send";
             sendBtn.textContent = "Send";
@@ -27471,6 +27624,7 @@ This cannot be undone.`, "Cancel", "Delete", () => { clearDataCategory(cat); thi
             footer.appendChild(qrToggle);
             footer.appendChild(input);
             footer.appendChild(charCounter);
+            footer.appendChild(roomBtn);
             footer.appendChild(emojiBtn);
             footer.appendChild(sendBtn);
             footer.appendChild(emojiPicker); // absolute-positioned, does not affect flex flow
@@ -31716,6 +31870,47 @@ This cannot be undone.`, "Cancel", "Delete", () => { clearDataCategory(cat); thi
                 return;
             while (body.firstChild)
                 body.removeChild(body.firstChild);
+            // Text size, first thing on SETTINGS.
+            //
+            // The slider already existed, three levels down: SETTINGS, the Drawer
+            // pill, then Drawer Preferences. Someone searched the whole panel for a
+            // way to make the text bigger and found only the name-tag sizes. Small
+            // text is the reason you cannot find small settings, so this one sits
+            // above everything else, with buttons big enough to hit.
+            if (grouped) {
+                const row = document.createElement("div");
+                row.className = "ebc-opt-row";
+                row.style.marginBottom = "8px";
+                const lbl = document.createElement("span");
+                lbl.className = "ebc-opt-label";
+                lbl.textContent = "Text size";
+                const val = document.createElement("span");
+                val.className = "ebc-opt-label";
+                val.style.cssText = "flex:0 0 auto;min-width:44px;text-align:center;font-variant-numeric:tabular-nums;";
+                const paint = () => { val.textContent = Math.round(loadPanelZoom() * 100) + "%"; };
+                const step = (delta) => {
+                    const v = Math.max(0.7, Math.min(2.5, Math.round((loadPanelZoom() + delta) * 10) / 10));
+                    savePanelZoom(v);
+                    this.applyPanelZoom(v);
+                    paint();
+                };
+                const smaller = document.createElement("button");
+                smaller.className = "ebc-opt-btn";
+                smaller.textContent = "A-";
+                smaller.title = "Smaller text";
+                smaller.addEventListener("click", () => step(-0.1));
+                const bigger = document.createElement("button");
+                bigger.className = "ebc-opt-btn";
+                bigger.textContent = "A+";
+                bigger.title = "Bigger text";
+                bigger.addEventListener("click", () => step(0.1));
+                paint();
+                row.appendChild(lbl);
+                row.appendChild(smaller);
+                row.appendChild(val);
+                row.appendChild(bigger);
+                body.appendChild(row);
+            }
             const devTabs = getUsersLayout() === "tabs";
             const devSections = [];
             // Safewords + EBC Tags, moved out of the always-pinned strip. Each gets a
@@ -34803,6 +34998,42 @@ This cannot be undone.`, "Cancel", "Delete", () => { clearDataCategory(cat); thi
                         poseRow.appendChild(bodySel);
                         poseRow.appendChild(armSel);
                         row.appendChild(poseRow);
+                    }
+                    // -- Sequence / combo rows --
+                    // Only shown when there is something to pick, like the Face row.
+                    {
+                        const SEL_CSS2 = "font-family:'Trebuchet MS',serif;font-size:11px;background:#1b0d17;border:1px solid #3a1928;border-radius:3px;color:#e8c8e8;padding:1px 4px;outline:none;flex:1;min-width:0;";
+                        const LBL_CSS2 = "font-family:'Trebuchet MS',serif;font-size:11px;color:#cf6f98;flex-shrink:0;font-weight:bold;";
+                        const mkPick = (label, hint, none, items, current, set) => {
+                            if (items.length === 0)
+                                return;
+                            const line = document.createElement("div");
+                            line.style.cssText = "display:flex;gap:4px;align-items:center;padding:2px 0;";
+                            const lbl = document.createElement("span");
+                            lbl.style.cssText = LBL_CSS2;
+                            lbl.textContent = label;
+                            lbl.title = hint;
+                            const sel = document.createElement("select");
+                            sel.style.cssText = SEL_CSS2;
+                            sel.title = hint;
+                            const noneOpt = document.createElement("option");
+                            noneOpt.value = "";
+                            noneOpt.textContent = none;
+                            sel.appendChild(noneOpt);
+                            for (const it of items) {
+                                const o = document.createElement("option");
+                                o.value = it.id;
+                                o.textContent = it.name;
+                                o.selected = it.id === (current !== null && current !== void 0 ? current : "");
+                                sel.appendChild(o);
+                            }
+                            sel.addEventListener("change", () => set(sel.value || undefined));
+                            line.appendChild(lbl);
+                            line.appendChild(sel);
+                            row.appendChild(line);
+                        };
+                        mkPick("Face seq:", "Play a saved expression sequence when this button fires. Used instead of the single Face above.", "- no sequence -", getExpressionSequences().map(x => ({ id: x.id, name: x.name })), btn.exprSequenceId, (v) => { btns[i].exprSequenceId = v; });
+                        mkPick("Pose combo:", "Run a saved pose combo when this button fires. Used instead of the single Pose above.", "- no combo -", getPoseCombos().map(x => ({ id: x.id, name: x.name })), btn.poseComboId, (v) => { btns[i].poseComboId = v; });
                     }
                     slotList.appendChild(row);
                     // -- Seq step builder (only for seq style) --
@@ -44148,7 +44379,7 @@ This cannot be undone.`, "Cancel", "Delete", () => { clearDataCategory(cat); thi
 
     const MOD_NAME = "EBC";
     const MOD_VERSION = "9.1.8";
-    const SAL_VERSION = 357; // internal sub-version - shown when Emery Versioning is ON
+    const SAL_VERSION = 358; // internal sub-version - shown when Emery Versioning is ON
     const IS_DEV_BUILD = true; // true on dev branch, false on master
     let noticeShown = false;
     // Set to true by the beep hook when we want to let the mod chain through
@@ -44165,6 +44396,12 @@ This cannot be undone.`, "Cancel", "Delete", () => { clearDataCategory(cat); thi
         {
             version: "9.1.9-dev",
             changes: [
+                "Fix (report 113): you can choose whether your beeps tell people where you are. Every message typed in the EBC messenger carried your current room so the other person got a join button - deliberate, but never a choice, and nothing said it was happening. There is now a pin button beside the emoji button in the message window: the pin means your room is sent, the crossed circle means it is not. On by default so nobody loses the join button.",
+                "Fix (report 111, Greeny): a quick button set to Relaxed arms now actually puts the arms back down. BC sets poses per category, and the button removed the old arm pose from its list without saying 'relax' - so setting only the knees left the arms exactly where they were. Relaxed is now passed through as Relaxed, which is what makes EBC set the arms-at-sides pose. Pose combos and sequences had the same flaw and are fixed too.",
+                "New (report 107, Julia): whatever a protected item covers is protected with it. A vibrator under an owner-locked chastity belt could still be removed, which defeats the belt. Anything blocked by an item with an owner, lover, family or best-friend lock is now left alone by Release All Restraints, the restraint picker and the safeword.",
+                "Fix: BCTweaks best-friend padlocks are protected from Release All Restraints and the restraint picker as well as the safeword. 9.1.8 only taught the safeword about them, because the two kept separate lists of protected locks; they now share one.",
+                "New (report 106): quick buttons can play a saved expression sequence or run a saved pose combo, picked under 'Face seq' and 'Pose combo' in the button editor. Either one replaces the single face or pose on that button, so two things are never fighting over your face or pose at once. A combo run from a button skips the combo's own announcement, since the button already says what it does.",
+                "Changed (report 110): text size is the first thing on the SETTINGS tab, with A- and A+ buttons. The slider already existed but sat three levels down under SETTINGS, Drawer and Drawer Preferences, and someone searched the whole panel without finding it - small text is exactly what makes small settings hard to find.",
                 "Fix: collapsible section headings set their own colour and casing instead of relying only on the shared style. 'Expression Sequences' still rendered dark and in mixed case while 'EXPRESSIONS' - built by the same helper one call later, with the same class - rendered correctly. The stylesheet is well formed, the rule is in the bundle, and nothing else touches that class, so rather than guess at the cause a fourth time the two properties that were visibly wrong are now stated on the element itself. Size and padding are deliberately left to the stylesheet so they still scale up in touch mode.",
             ],
         },

@@ -10,6 +10,7 @@ import { callBC, getSettings, syncSettings } from "./bcUtils";
 import { releaseAllCurses, describeCursedGroups } from "./curse";
 import { appendLocalLogLine } from "./notify";
 import { UI } from "./ui";
+import { isBestFriendLock, coveredGroups } from "./protection";
 
 export interface SafewordConfig {
     enabled: boolean;
@@ -159,35 +160,25 @@ const PROTECTED_LOCK_NAMES = new Set([
     "FamilyPadlock",
 ]);
 
-/**
- * BCTweaks best-friend locks, which are not their own asset.
- *
- * BCTweaks reuses HighSecurityPadlock and tells its own locks apart by
- * Property.Name, so by asset alone a best-friend lock is indistinguishable
- * from any other high-security one - and the safeword stripped it with them.
- * These are the two names it sets, read from the addon's own source.
- */
-const BCT_BEST_FRIEND_LOCKS = new Set([
-    "Best Friend Padlock",
-    "Best Friend Timer Padlock",
-]);
 
 function isProtectedLocked(item: Item): boolean {
     try {
         const prop = (item as unknown as { Property?: { LockedBy?: string; Name?: string } }).Property;
         if (!prop?.LockedBy) return false;
         if (PROTECTED_LOCK_NAMES.has(prop.LockedBy)) return true;
-        return typeof prop.Name === "string" && BCT_BEST_FRIEND_LOCKS.has(prop.Name);
+        return isBestFriendLock(item);
     } catch { return false; }
 }
 
 function releaseBindingRestraints(): void {
+    const covered = coveredGroups(isProtectedLocked);
     const removeGroups = new Set(
         Player.Appearance
             .filter((i: Item) =>
                 RESTRAINT_GROUPS.has(i.Asset.Group.Name) &&
                 !NECK_GROUPS.has(i.Asset.Group.Name) &&
-                !isProtectedLocked(i),
+                !isProtectedLocked(i) &&
+                !covered.has(i.Asset.Group.Name),
             )
             .map((i: Item) => i.Asset.Group.Name),
     );
@@ -220,6 +211,7 @@ export function enforceGracePeriod(): void {
     checkGraceExpiry();
     if (!isGraceActive()) return;
 
+    const covered = coveredGroups(isProtectedLocked);
     // Only strip groups added AFTER grace started (graceStartGroups = snapshot at trigger time).
     // This fixes the bug where Grace=ON without Release=ON still removed existing restraints.
     const removeGroups = new Set(
@@ -228,7 +220,8 @@ export function enforceGracePeriod(): void {
                 RESTRAINT_GROUPS.has(i.Asset.Group.Name) &&
                 !NECK_GROUPS.has(i.Asset.Group.Name) &&
                 !graceStartGroups.has(i.Asset.Group.Name) &&
-                !isProtectedLocked(i),
+                !isProtectedLocked(i) &&
+                !covered.has(i.Asset.Group.Name),
             )
             .map((i: Item) => i.Asset.Group.Name),
     );
