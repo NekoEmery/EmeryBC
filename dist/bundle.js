@@ -44443,7 +44443,7 @@ This cannot be undone.`, "Cancel", "Delete", () => { clearDataCategory(cat); thi
 
     const MOD_NAME = "EBC";
     const MOD_VERSION = "9.1.9";
-    const SAL_VERSION = 361; // internal sub-version - shown when Emery Versioning is ON
+    const SAL_VERSION = 362; // internal sub-version - shown when Emery Versioning is ON
     const IS_DEV_BUILD = true; // true on dev branch, false on master
     let noticeShown = false;
     // Set to true by the beep hook when we want to let the mod chain through
@@ -44460,6 +44460,7 @@ This cannot be undone.`, "Cancel", "Delete", () => { clearDataCategory(cat); thi
         {
             version: "9.2.0-dev",
             changes: [
+                "Fix: EBC no longer depends on a BC function that is about to be deleted. It waited for ChatRoomMenuDraw before starting, and BC has since emptied that function and marked it deprecated - so the day BC removes it, EBC would never start for anyone and nothing would say why. It now also starts on ChatRoomRun, the chat room main loop from the same BC file, so it still starts at exactly the same moment as before.",
                 "Internal: the build is free of TypeScript warnings for the first time. There were 47 of them, and 43 came from one helper typed against a hand-written copy of the mod SDK instead of the real one. With a clean baseline, a new mistake shows up on its own instead of hiding among old warnings - which is how a broken /ebc achievements command reached live in 9.1.4. No change to what the addon does: the built code was compared before and after, and only comments differ.",
             ],
         },
@@ -54093,8 +54094,16 @@ This cannot be undone.`, "Cancel", "Delete", () => { clearDataCategory(cat); thi
         startUpdateChecker();
         console.log(`[${MOD_NAME}] v${MOD_VERSION} (build ${SAL_VERSION}) loaded`);
     }
+    // Start once BC's chat room script has loaded.
+    //
+    // This used to wait for ChatRoomMenuDraw alone. BC has emptied that function
+    // and marked it deprecated, so it is due to be deleted - and the day it is,
+    // EBC would wait forever and never start, for everyone, with nothing saying
+    // why. ChatRoomRun is the chat room's own main loop, defined in the same file,
+    // so it appears at exactly the same moment and the start-up timing is
+    // unchanged. Either one is enough.
     const readyInterval = setInterval(() => {
-        if (typeof ChatRoomMenuDraw !== "undefined") {
+        if (typeof ChatRoomMenuDraw !== "undefined" || typeof ChatRoomRun === "function") {
             clearInterval(readyInterval);
             init();
         }
