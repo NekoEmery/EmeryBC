@@ -31,8 +31,8 @@ import bcModSdk from "bondage-club-mod-sdk";
 import { isAchievementUser, hasCompletedEverything, hasCompletedCore, completionPercent, achievementScanRoom, achievementOnActivity, achievementOnItemApply, handleAchievementShareMessage } from "./modules/achievements";
 
 const MOD_NAME = "EBC";
-const MOD_VERSION = "9.1.9";
-const SAL_VERSION  = 359;   // internal sub-version - shown when Emery Versioning is ON
+const MOD_VERSION = "9.2.0";
+const SAL_VERSION  = 363;   // internal sub-version - shown when Emery Versioning is ON
 const IS_DEV_BUILD = false; // true on dev branch, false on master
 
 let noticeShown = false;
@@ -49,6 +49,14 @@ let lastActivityTime = Date.now();
 const afkBeepCooldown = new Map<number, number>(); // memberNumber → last beep-reply ts
 const AFK_REPLY_COOLDOWN_MS = 30 * 60 * 1000;
 const CHANGELOG: Array<{ version: string; changes: string[] }> = [
+    {
+        version: "9.2.0",
+        changes: [
+            "Fix: room player counts and the HQ live badge keep updating after BC reconnects. Both listened for room-search results on the connection that existed when EBC loaded, attached once and never again - so after BC dropped and replaced the connection they sat on a dead one and went quiet until a reload. It is the same fault that once froze the friends list, in two more places. Both now re-attach whenever the connection changes, and the HQ badge does so even while you stay in a chat room.",
+            "Fix: EBC no longer depends on a BC function that is about to be deleted. It waited for ChatRoomMenuDraw before starting, and BC has since emptied that function and marked it deprecated - so the day BC removes it, EBC would never start for anyone and nothing would say why. It now also starts on ChatRoomRun, the chat room main loop from the same BC file, so it still starts at exactly the same moment as before.",
+            "Internal: the build is free of TypeScript warnings for the first time. There were 47 of them, and 43 came from one helper typed against a hand-written copy of the mod SDK instead of the real one. With a clean baseline, a new mistake shows up on its own instead of hiding among old warnings - which is how a broken /ebc achievements command reached live in 9.1.4. No change to what the addon does: the built code was compared before and after, and only comments differ.",
+        ],
+    },
     {
         version: "9.1.9",
         changes: [
@@ -7884,13 +7892,17 @@ function showRoomLoadNotice(): void {
 }
 
 function tryHookFunction(
-    modAPI: ModSDKModAPI,
+    // The real SDK's type, read off registerMod, rather than the hand-written
+    // copy in bc.d.ts - the two never matched, so every call to this warned.
+    modAPI: ReturnType<typeof bcModSdk.registerMod>,
     funcName: string,
     priority: number,
     hook: (args: unknown[], next: (args: unknown[]) => unknown) => unknown
 ): void {
     try {
-        modAPI.hookFunction(funcName, priority, hook);
+        // The SDK types a hook from the function's name; with a name only known
+        // at run time that resolves to never, so the hook is passed as such.
+        modAPI.hookFunction(funcName, priority, hook as never);
     } catch (error) {
         console.warn(`[${MOD_NAME}] Optional hook "${funcName}" unavailable:`, error);
     }
@@ -9053,22 +9065,33 @@ function init(): void {
     // Fallback: ServerSocket.on(). ServerSocket is a top-level var in BC's classic
     // Server.js (window.ServerSocket), but is null until ServerInit() runs on
     // window.load - which fires AFTER EBC's initAddon(). Retry every 2 s until set.
+    //
+    // The listener is the right source, not a hook: BC only passes search results
+    // to a function when they came from its own search screen, while the socket
+    // event carries every search, EBC's own included.
+    //
+    // It used to attach once, to whichever socket existed at load. BC replaces
+    // the socket when it reconnects, so after the first reconnect the listener
+    // sat on a dead connection and room player counts quietly stopped updating -
+    // the same fault that once froze the friends list. Now it re-attaches
+    // whenever the socket changes, exactly as the friends listener does.
+    let searchBoundSocket: unknown = null;
+    const onSearchResult = (list: unknown): void => {
+        try {
+            if (Array.isArray(list)) fireRoomSearchResult(list as Array<Record<string, unknown>>);
+        } catch { /* ignore */ }
+    };
     const attachChatRoomSearchRelay = (): void => {
         try {
             const sock = (window as unknown as Record<string, unknown>).ServerSocket as
                 { on?(e: string, h: (d: unknown) => void): void } | undefined;
-            if (sock?.on) {
-                sock.on("ChatRoomSearchResult", (list: unknown) => {
-                    try {
-                        if (Array.isArray(list)) fireRoomSearchResult(list as Array<Record<string, unknown>>);
-                    } catch { /* ignore */ }
-                });
-            } else {
-                window.setTimeout(attachChatRoomSearchRelay, 2000);
-            }
+            if (!sock?.on || sock === searchBoundSocket) return;
+            searchBoundSocket = sock;
+            sock.on("ChatRoomSearchResult", onSearchResult);
         } catch { /* ignore */ }
     };
-    window.setTimeout(attachChatRoomSearchRelay, 2000);
+    attachChatRoomSearchRelay();
+    setInterval(attachChatRoomSearchRelay, 2000);
 
     // Capture beeps sent via BC's native UI (the /beep command, the friend-list beep
     // button, or the "reply" arrow in the chat room beep preview).  Those calls go
@@ -9461,8 +9484,16 @@ function init(): void {
     console.log(`[${MOD_NAME}] v${MOD_VERSION} (build ${SAL_VERSION}) loaded`);
 }
 
+// Start once BC's chat room script has loaded.
+//
+// This used to wait for ChatRoomMenuDraw alone. BC has emptied that function
+// and marked it deprecated, so it is due to be deleted - and the day it is,
+// EBC would wait forever and never start, for everyone, with nothing saying
+// why. ChatRoomRun is the chat room's own main loop, defined in the same file,
+// so it appears at exactly the same moment and the start-up timing is
+// unchanged. Either one is enough.
 const readyInterval = setInterval(() => {
-    if (typeof ChatRoomMenuDraw !== "undefined") {
+    if (typeof ChatRoomMenuDraw !== "undefined" || typeof ChatRoomRun === "function") {
         clearInterval(readyInterval);
         init();
     }

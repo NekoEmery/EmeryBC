@@ -27520,7 +27520,7 @@ This cannot be undone.`,
 
                 // Room character dropdown + Add / Add Temp buttons
                 const getRoomChars = (): Array<{ memberNumber: number; name: string }> => {
-                    const rc = (window as Record<string, unknown>)["ChatRoomCharacter"] as Array<{ MemberNumber?: number; Name?: string; Nickname?: string }> | undefined;
+                    const rc = (window as unknown as Record<string, unknown>)["ChatRoomCharacter"] as Array<{ MemberNumber?: number; Name?: string; Nickname?: string }> | undefined;
                     if (!Array.isArray(rc)) return [];
                     return rc
                         .filter(c => c.MemberNumber != null && c.MemberNumber !== (Player as { MemberNumber?: number }).MemberNumber)
@@ -28684,16 +28684,20 @@ This cannot be undone.`,
         if (this._hqScanTimer !== null) return;
         const HQ_NAME = "EmeryBC (EBC) HQ";
         let scanSentAt = 0;
-        let listenerReady = false;
+        // The socket the listener is attached to. A plain "attached" flag stayed
+        // true after BC reconnected and replaced the socket, which left the
+        // listener on a dead connection: the HQ badge and room player counts
+        // stopped updating until a reload.
+        let boundSocket: unknown = null;
         // Cleared when a result arrives; fires after 15 s if the server never responds
         // (e.g. ServerSend was dropped because the player wasn't logged in yet).
         let noRespTimer: ReturnType<typeof setTimeout> | null = null;
 
         const ensureListener = (): boolean => {
-            if (listenerReady) return true;
             const sock = (window as unknown as Record<string, unknown>).ServerSocket as
                 { on?(e: string, h: (data: unknown) => void): void } | undefined;
             if (!sock?.on) return false;
+            if (sock === boundSocket) return true;
             sock.on("ChatRoomSearchResult", (data: unknown) => {
                 try {
                     const list = Array.isArray(data) ? data as Array<Record<string, unknown>> : [];
@@ -28728,11 +28732,15 @@ This cannot be undone.`,
                     this._setHQLive(false);
                 } catch { /* ignore */ }
             });
-            listenerReady = true;
+            boundSocket = sock;
             return true;
         };
 
         const doScan = (): void => {
+            // Checked first, whatever screen you are on: the passive listener is
+            // what keeps the badge right while you sit in a room, so it has to be
+            // re-attached after a reconnect even when no scan is sent.
+            const ready = ensureListener();
             const w = window as unknown as Record<string, unknown>;
             // BC's server ignores ChatRoomSearch while the player is inside a chat
             // room, and while the player is ON the search screen our own query would
@@ -28742,7 +28750,7 @@ This cannot be undone.`,
             const screen = String(w["CurrentScreen"] ?? "");
             if (screen === "ChatRoom" || screen === "ChatSearch") return;
             try {
-                if (!ensureListener()) return;
+                if (!ready) return;
                 if (noRespTimer !== null) { clearTimeout(noRespTimer); noRespTimer = null; }
                 scanSentAt = Date.now();
                 // Must mirror BC's own ServerChatRoomSearchRequest shape - a partial
